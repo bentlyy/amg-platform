@@ -14,6 +14,8 @@ import { safeReturnUrl } from './sso/service.js';
 import { accountRouter } from './http/account-routes.js';
 import { productsRouter } from './http/products-routes.js';
 import { findProductBySlug } from './domain/products.js';
+import { FICHAS_PRODUCTO } from './seo/fichas-producto.js';
+import { renderFichaProducto } from './seo/render.js';
 import { ssoRouter } from './http/sso-routes.js';
 import { createPrototypesRouter } from './http/prototypes-routes.js';
 import { getCoreDb } from './db/init.js';
@@ -224,15 +226,20 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
       if (!producto || producto.status !== 'active') return next();
 
       const canonica = `${platformConfig.coreUrl}/productos/${encodeURIComponent(producto.slug)}`;
-      const titulo = `${producto.name} · AMG`;
-      const texto = producto.tagline ? `${producto.tagline}. ${producto.description}` : producto.description;
-      const descripcion = texto.length > 160 ? `${texto.slice(0, 157)}...` : texto;
-      const contenido = '<div class="grid grid--2"><div class="stack">'
-        + '<a class="small mute" href="/productos">← Todos los productos</a>'
-        + `<h1>${escaparHtml(producto.name)}</h1>`
-        + (producto.tagline ? `<p class="soft">${escaparHtml(producto.tagline)}</p>` : '')
-        + `<p class="soft">${escaparHtml(producto.description)}</p>`
-        + '</div></div>';
+      const ficha = FICHAS_PRODUCTO[producto.slug] ?? {
+        titulo: `${producto.name} · AMG`,
+        descripcion: producto.description.slice(0, 160),
+        resumen: producto.description,
+        publico: producto.tagline ?? producto.name,
+        problemas: [],
+        funcionamiento: [],
+        caso: '',
+        faq: [],
+        relacionados: [],
+      };
+      const titulo = ficha.titulo;
+      const descripcion = ficha.descripcion;
+      const contenido = renderFichaProducto(producto, ficha, canonica, platformConfig.coreUrl);
 
       const html = leer('producto.html')
         .split('__SEO_TITLE__').join(escaparHtml(titulo))
