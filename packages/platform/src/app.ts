@@ -16,6 +16,8 @@ import { productsRouter } from './http/products-routes.js';
 import { findProductBySlug } from './domain/products.js';
 import { FICHAS_PRODUCTO } from './seo/fichas-producto.js';
 import { renderFichaProducto } from './seo/render.js';
+import { PAGINAS_SEO } from './seo/paginas.js';
+import { renderIndiceBlog, renderPaginaSeo } from './seo/render-pagina.js';
 import { ssoRouter } from './http/sso-routes.js';
 import { createPrototypesRouter } from './http/prototypes-routes.js';
 import { getCoreDb } from './db/init.js';
@@ -251,11 +253,29 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
       return res.type('html').send(html);
     };
 
+    const enviarPaginaSeo = (
+      res: express.Response,
+      ruta: string,
+      titulo: string,
+      descripcion: string,
+      contenido: string,
+    ) => {
+      const canonica = `${platformConfig.coreUrl}${ruta}`;
+      const html = leer('pagina-seo.html')
+        .split('__SEO_TITLE__').join(escaparHtml(titulo))
+        .split('__SEO_DESCRIPTION__').join(escaparHtml(descripcion))
+        .split('__SEO_CANONICAL__').join(escaparHtml(canonica))
+        .split('__SEO_CONTENT__').join(contenido);
+      res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
+      return res.type('html').send(html);
+    };
+
     // Las URLs con `.html` redirigen a su version limpia para que Google no
     // indexe dos veces la misma pagina y los enlaces internos viejos sigan vivos.
     const publicRedirects: Record<string, string> = {
       '/index.html': '/',
       '/producto.html': '/productos',
+      '/pagina-seo.html': '/',
       '/productos.html': '/productos',
       '/sistemas.html': '/sistemas',
       '/soluciones.html': '/soluciones',
@@ -275,7 +295,7 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
     // mezclado con el HTML nuevo: el navbar de ayer con la pagina de hoy. Se
     // registran antes del static para ganarle el orden de rutas.
     for (const archivo of readdirSync(dir)) {
-      if (archivo === 'prototipos.html') continue;
+      if (archivo === 'prototipos.html' || archivo === 'pagina-seo.html') continue;
       if (archivo.endsWith('.html')) app.get(`/${archivo}`, page(archivo));
     }
 
@@ -309,6 +329,22 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
     app.get('/soluciones', page('soluciones.html'));
     app.get('/nosotros', page('nosotros.html'));
     app.get('/productos/:slug', paginaProducto);
+    app.get('/blog', (_req, res) => enviarPaginaSeo(
+      res,
+      '/blog',
+      'Blog de AMG: guías prácticas para negocios en Chile',
+      'Guías cortas sobre talleres, clínicas, reservas y gestión de negocios en Chile, con demos interactivas de los sistemas AMG.',
+      renderIndiceBlog(PAGINAS_SEO, platformConfig.coreUrl),
+    ));
+    for (const pagina of PAGINAS_SEO) {
+      app.get(pagina.ruta, (_req, res) => enviarPaginaSeo(
+        res,
+        pagina.ruta,
+        pagina.titulo,
+        pagina.descripcion,
+        renderPaginaSeo(pagina, `${platformConfig.coreUrl}${pagina.ruta}`, platformConfig.coreUrl),
+      ));
+    }
 
     // Autenticación
     app.get('/login', page('auth.html'));

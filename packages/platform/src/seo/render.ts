@@ -4,13 +4,13 @@ import type { FichaProducto } from './fichas-producto.js';
 
 const WHATSAPP = 'https://wa.me/56953818617';
 
-function esc(valor: string): string {
+export function esc(valor: string): string {
   return valor.replace(/[&<>"']/g, (caracter) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caracter] ?? caracter
   ));
 }
 
-function jsonLd(datos: unknown): string {
+export function jsonLd(datos: unknown): string {
   const texto = JSON.stringify(datos)
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
