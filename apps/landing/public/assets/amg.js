@@ -507,7 +507,9 @@
   pages.producto = function (session) {
     var target = slot('detalle');
     var slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
-    mount(target, el('div', { class: 'card skeleton', style: 'height: 16rem' }));
+    if (target && !target.firstChild) {
+      mount(target, el('div', { class: 'card skeleton', style: 'height: 16rem' }));
+    }
 
     return api('/products/' + encodeURIComponent(slug)).then(function (data) {
       var product = data.product;

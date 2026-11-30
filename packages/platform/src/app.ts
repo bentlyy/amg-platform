@@ -13,6 +13,7 @@ import { logout } from './auth/service.js';
 import { safeReturnUrl } from './sso/service.js';
 import { accountRouter } from './http/account-routes.js';
 import { productsRouter } from './http/products-routes.js';
+import { findProductBySlug } from './domain/products.js';
 import { ssoRouter } from './http/sso-routes.js';
 import { createPrototypesRouter } from './http/prototypes-routes.js';
 import { getCoreDb } from './db/init.js';
@@ -213,10 +214,41 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
       res.type('html').send(leer(name));
     };
 
+    const escaparHtml = (valor: string) =>
+      valor.replace(/[&<>"']/g, (caracter) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caracter] ?? caracter
+      ));
+
+    const paginaProducto = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      const producto = findProductBySlug(req.params.slug);
+      if (!producto || producto.status !== 'active') return next();
+
+      const canonica = `${platformConfig.coreUrl}/productos/${encodeURIComponent(producto.slug)}`;
+      const titulo = `${producto.name} · AMG`;
+      const texto = producto.tagline ? `${producto.tagline}. ${producto.description}` : producto.description;
+      const descripcion = texto.length > 160 ? `${texto.slice(0, 157)}...` : texto;
+      const contenido = '<div class="grid grid--2"><div class="stack">'
+        + '<a class="small mute" href="/productos">← Todos los productos</a>'
+        + `<h1>${escaparHtml(producto.name)}</h1>`
+        + (producto.tagline ? `<p class="soft">${escaparHtml(producto.tagline)}</p>` : '')
+        + `<p class="soft">${escaparHtml(producto.description)}</p>`
+        + '</div></div>';
+
+      const html = leer('producto.html')
+        .split('__SEO_TITLE__').join(escaparHtml(titulo))
+        .split('__SEO_DESCRIPTION__').join(escaparHtml(descripcion))
+        .split('__SEO_CANONICAL__').join(escaparHtml(canonica))
+        .split('__SEO_CONTENT__').join(contenido);
+
+      res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
+      return res.type('html').send(html);
+    };
+
     // Las URLs con `.html` redirigen a su version limpia para que Google no
     // indexe dos veces la misma pagina y los enlaces internos viejos sigan vivos.
     const publicRedirects: Record<string, string> = {
       '/index.html': '/',
+      '/producto.html': '/productos',
       '/productos.html': '/productos',
       '/sistemas.html': '/sistemas',
       '/soluciones.html': '/soluciones',
@@ -269,7 +301,7 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
     app.get('/sistemas', page('sistemas.html'));
     app.get('/soluciones', page('soluciones.html'));
     app.get('/nosotros', page('nosotros.html'));
-    app.get('/productos/:slug', page('producto.html'));
+    app.get('/productos/:slug', paginaProducto);
 
     // Autenticación
     app.get('/login', page('auth.html'));
