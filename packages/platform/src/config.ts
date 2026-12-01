@@ -97,6 +97,27 @@ export const platformConfig = {
 
   appName: process.env.APP_NAME ?? 'AMG',
 
+  /**
+   * MODO DEMO
+   * =========
+   * Con `DEMO_MODE=true` toda organizacion activa puede abrir cualquier producto
+   * activo sin suscripcion: las apps quedan como demos publicas detras del login
+   * unico. Es un interruptor GLOBAL y deliberado: apagarlo devuelve el control a
+   * las suscripciones sin tocar codigo, que es lo que se quiere el dia que se
+   * empiece a cobrar.
+   *
+   * Solo abre ACCESO. No crea filas en `subscriptions` ni en `payments`: el
+   * historial de cobros sigue limpio y una demo no se confunde con un cliente.
+   */
+  demoMode: process.env.DEMO_MODE === 'true',
+
+  /**
+   * URL de cada demo. `{slug}` se reemplaza por el slug del producto. Se usa
+   * cuando `demoMode` esta activo para sembrar `products.app_url`, de donde
+   * salen tanto el callback SSO como el enlace de la barra lateral.
+   */
+  demoAppUrlTemplate: (process.env.DEMO_APP_URL_TEMPLATE ?? 'https://demo-{slug}.amgdeveloper.cl').replace(/\/+$/, ''),
+
   /** Vida de la sesion central del navegador, en dias. */
   sessionDays: Number(process.env.CORE_SESSION_DAYS ?? 30),
   /** Cada cuantos minutos se limpian las sesiones vencidas (0 = desactivado). */

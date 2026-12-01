@@ -125,6 +125,7 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
       core: platformConfig.coreUrl,
       session_days: platformConfig.sessionDays,
       sso_code_ttl: platformConfig.ssoCodeTtlSeconds,
+      demo_mode: platformConfig.demoMode,
     }),
   );
 

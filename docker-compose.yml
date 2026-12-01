@@ -23,6 +23,8 @@ services:
       AMG_SESSION_SECRET: ${AMG_SESSION_SECRET:?falta AMG_SESSION_SECRET en .env}
       AMG_SSO_ROOT_SECRET: ${AMG_SSO_ROOT_SECRET:?falta AMG_SSO_ROOT_SECRET en .env}
       CORE_RETURN_URL_HOSTS: ${CORE_RETURN_URL_HOSTS:-amgdeveloper.cl,www.amgdeveloper.cl,localhost}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEMO_APP_URL_TEMPLATE: ${DEMO_APP_URL_TEMPLATE:-https://demo-{slug}.amgdeveloper.cl}
       APP_NAME: ${APP_NAME:-AMG}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}

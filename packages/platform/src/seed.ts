@@ -199,6 +199,17 @@ export const RETIRED_SLUGS: Array<{ slug: string; becomes: string | null; note: 
   { slug: 'inventario-v2', becomes: 'inventario', note: 'Nombre de carpeta interno, no de producto.' },
 ];
 
+/**
+ * URL publica de un producto. En modo demo todas las apps viven en
+ * `demo-<slug>.amgdeveloper.cl`; fuera de demo se respeta la URL de catalogo.
+ * Es la unica fuente de `app_url`, asi que el callback SSO y la barra lateral
+ * cambian juntos cuando se prende o apaga el modo demo.
+ */
+function resolveAppUrl(item: CatalogProduct): string {
+  if (!platformConfig.demoMode) return item.appUrl;
+  return platformConfig.demoAppUrlTemplate.replace('{slug}', item.slug);
+}
+
 /** Los slugs activos. Si esto cambia, el compose también. */
 export const EXPECTED_SLUGS = [
   'espacios',
@@ -234,7 +245,7 @@ export function seedCatalog(): Product[] {
       tagline: item.tagline,
       price: item.price,
       billingPeriod: item.billingPeriod,
-      appUrl: item.appUrl,
+      appUrl: resolveAppUrl(item),
       sortOrder: item.sortOrder,
       status: 'active',
     });
