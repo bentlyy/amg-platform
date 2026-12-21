@@ -239,6 +239,9 @@ function DashboardContent({ data, section, meta, listSection }: { data: Dashboar
         <Panel title="ClasificaciÃ³n de organizaciones" note="Demo e interna no cuentan como clientes ni ventas reales.">
           <DataTable headers={['ClasificaciÃ³n', 'Organizaciones']} rows={[['Demo', text(kinds.demo ?? 0)], ['Interna', text(kinds.internal ?? 0)], ['Cliente', text(kinds.customer ?? 0)]]} />
         </Panel>
+        <Panel title="Vínculo de organizaciones en productos" note="Dedupe por Core org/local org en snapshots de productos. No fusiona por nombre/email.">
+          <Facts items={[{ label: 'Vinculadas a Core', value: text(data.linkage?.linked ?? 0) }, { label: 'Pendientes de vincular', value: text(data.linkage?.unlinked ?? 0) }, { label: 'Únicas (dedupe)', value: text(data.linkage?.unique ?? 0) }, { label: 'Fuente', value: text(data.linkage?.source ?? 'runtime') }]} />
+        </Panel>
         <Panel title="Actividad reciente" action={<a className="subtle" href="/ui/dashboard?section=audit">Ver auditorÃ­a â†’</a>} note="Eventos del Core.">
           <DataTable headers={['Fecha', 'AcciÃ³n', 'Actor', 'OrganizaciÃ³n', 'Destino']} rows={(data.audit ?? []).slice(0, 8).map(row => [date(row.created_at), text(row.action), text(row.actor), text(row.organization), text(row.target)])} />
         </Panel>
@@ -441,4 +444,5 @@ export default function App() {
   const meta = bootstrap();
   return meta.page === 'system' && meta.slug ? <SystemView meta={meta} /> : <DashboardView meta={meta} />;
 }
+
 

@@ -1,4 +1,4 @@
-export type SectionBlock = {
+﻿export type SectionBlock = {
   id?: string;
   kind: 'kpi' | 'trend' | 'table' | 'distribution' | 'health' | string;
   title?: string;
@@ -93,6 +93,7 @@ export type DashboardData = {
   subscriptions?: Array<Record<string, unknown>>;
   payments?: Array<Record<string, unknown>>;
   audit?: Array<Record<string, unknown>>;
+  linkage?: { linked?: number; unlinked?: number; unique?: number; source?: string };
   organizationKinds?: Array<{ kind?: string; total?: number }>;
   pagination?: Record<string, { offset?: number; total?: number; nextCursor?: string | number | null }>;
   integrations?: Array<Record<string, unknown>>;
@@ -117,3 +118,4 @@ export type SystemData = {
   mode?: string;
   ui: UiMeta;
 };
+

@@ -123,6 +123,17 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     const baseProducts = (data.products||integrations.map(i=>({slug:i.slug,name:i.slug,category:'Sistema',catalogStatus:'unknown',ssoStatus:'unknown',activeSubscriptions:null,subscriptions:null}))).map(p=>({ ...p, ...(regBySlug.get(p.slug)||{}) }));
     for (const [slug, rp] of regBySlug) { if(!baseProducts.some(p=>p.slug===slug)) baseProducts.push({slug,name:rp.name||slug,category:rp.category||'Sistema',catalogStatus:rp.catalogStatus||'missing',ssoStatus:rp.ssoStatus||'missing',activeSubscriptions:null,subscriptions:null,...rp}); }
     data.products = withRuntime(baseProducts);
+    const seenOrgs = new Set();
+    let linkedOrgs = 0, unlinkedOrgs = 0;
+    for (const p of data.products) {
+      for (const row of dedupeOrganizations(p.runtime?.organizations || [])) {
+        const key = orgKey(row);
+        if (!key || seenOrgs.has(key)) continue;
+        seenOrgs.add(key);
+        if (String(row?.coreOrgId || '').trim()) linkedOrgs++; else unlinkedOrgs++;
+      }
+    }
+    data.linkage = { linked: linkedOrgs, unlinked: unlinkedOrgs, unique: linkedOrgs + unlinkedOrgs, source: 'runtime' };
     data.registry = registry;
     const states = store.getStates();
     const byKey = new Map(states.map(s=>[s.integration_key,s]));
