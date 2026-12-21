@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+dist/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+dev-error.txt
+dev-output.txt
+docs/
+portfolio-redesign/
+landing-pages/
+*.exe
+*.winmd
