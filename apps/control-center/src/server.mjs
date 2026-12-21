@@ -144,12 +144,21 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     }
     return out;
   }
+  function orgKey(row) {
+    const core = String(row?.coreOrgId || row?.core_org_id || '').trim();
+    if (core) return `core:${core}`;
+    const local = String(row?.localOrgId || row?.local_org_id || row?.id || row?.organizationId || '').trim();
+    return local ? `local:${local}` : '';
+  }
+  function dedupeOrganizations(items) {
+    return dedupeBy(items, orgKey);
+  }
   function systemPayload(req,slug){
     const integration = integrations.find(i=>i.slug===slug);
     if(!integration) return null;
     const states = store.getStates().filter(s=>s.slug===slug);
     const series = store.series(slug, 20);
-    const rollups = dedupeBy(store.orgRollups(slug, 200), r => r.local_org_id || r.coreOrgId || r.core_org_id).slice(0, 50);
+    const rollups = dedupeOrganizations(store.orgRollups(slug, 200)).slice(0, 50);
     const coverage = store.metricCoverage(slug, {windowMs:Number(env.CONTROL_CENTER_COVERAGE_WINDOW_MS||86400000)});
     const actionState = {
       action: typeof req.query.action === 'string' ? req.query.action.slice(0, 80) : '',
