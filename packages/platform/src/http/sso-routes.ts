@@ -6,6 +6,7 @@ import { platformConfig } from '../config.js';
 import { sessionFromRequest } from './middleware.js';
 import { authorize, exchangeCode, introspectToken } from '../sso/service.js';
 import { findSsoClient } from '../sso/registry.js';
+import { CONTROL_CENTER, controlCenterOrigin } from '../domain/control-center.js';
 
 /**
  * SSO. Tres endpoints y nada más:
@@ -17,6 +18,7 @@ import { findSsoClient } from '../sso/registry.js';
  * El subdominio nunca recibe la contraseña ni la cookie del Core.
  */
 export const ssoRouter = Router();
+ssoRouter.use((_req,res,next)=>{res.set('Cache-Control','no-store');res.set('Referrer-Policy','no-referrer');next();});
 
 /**
  * Dos límites distintos, y no uno compartido.
@@ -86,9 +88,11 @@ ssoRouter.get(
         return res.redirect(302, outcome.loginUrl);
       case 'sin-acceso':
         return res.redirect(302, appendReason(outcome.location, outcome.reason));
-      default:
+      default: {
         res.status(outcome.status);
-        return res.type('html').send(errorPage(outcome.status, outcome.message));
+        const privateFlow = input.client_id === CONTROL_CENTER;
+        return res.type('html').send(errorPage(outcome.status,outcome.message,privateFlow ? controlCenterOrigin() : undefined,privateFlow));
+      }
     }
   }),
 );
@@ -159,7 +163,7 @@ function appendReason(location: string, reason: string): string {
   return url.toString();
 }
 
-function errorPage(status: number, message: string): string {
+function errorPage(status: number, message: string, center?: string, centerLogin = false): string {
   const escaped = message.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] as string);
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>AMG</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -167,5 +171,6 @@ function errorPage(status: number, message: string): string {
 main{max-width:32rem;padding:2rem;text-align:center}h1{font-size:1.25rem;margin:0 0 .5rem}
 p{color:#44474a;line-height:1.5}a{color:#994703}</style></head>
 <body><main><h1>No pudimos abrir la aplicación</h1><p>${escaped}</p>
-<p><a href="${platformConfig.coreUrl}/mis-aplicaciones">Volver a Mis aplicaciones</a></p></main></body></html>`;
+<p><a href="${center ? center+(centerLogin?'/':'/dashboard?section=products') : platformConfig.coreUrl+'/mis-aplicaciones'}">${center ? 'Volver a Control Center' : 'Volver a Mis aplicaciones'}</a></p>
+${center ? `<p><a href="${center}/auth/logout">Entrar con otra cuenta</a></p>` : ''}</main></body></html>`;
 }

@@ -12,6 +12,8 @@ import { authRouter } from './http/auth-routes.js';
 import { logout } from './auth/service.js';
 import { safeReturnUrl } from './sso/service.js';
 import { accountRouter } from './http/account-routes.js';
+import { controlCenterRouter } from './http/control-center-routes.js';
+import { configureControlCenter } from './domain/control-center.js';
 import { productsRouter } from './http/products-routes.js';
 import { findProductBySlug } from './domain/products.js';
 import { FICHAS_PRODUCTO } from './seo/fichas-producto.js';
@@ -46,6 +48,7 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
   const app = express();
   getCoreDb();
   ensurePlatformSeed();
+  configureControlCenter();
 
   /**
    * VENCIMIENTO AL ARRANQUE. `expireDueSubscriptions` marca `expired` las
@@ -143,6 +146,7 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
 
   app.use('/api/auth', authRouter);
   app.use('/api/account', accountRouter);
+  app.use('/api/control-center', controlCenterRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/sso', ssoRouter);
   app.use('/api/prototypes', createPrototypesRouter(path.resolve(options.prototypeDir ?? path.join(process.cwd(), 'prototipos'))));

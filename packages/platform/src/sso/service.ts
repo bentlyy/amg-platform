@@ -8,10 +8,25 @@ import { productAccess, accessMessage, organizationToolList } from '../domain/su
 import { recordAudit } from '../domain/audit.js';
 import { findUserById } from '../domain/users.js';
 import { findOrganizationById } from '../domain/organizations.js';
-import { defaultRedirectUri, findSsoClient, isRedirectUriAllowed, type SsoClientInfo } from './registry.js';
+import { defaultRedirectUri, findSsoClient, isRedirectUriAllowed, isLogoutRedirectUriAllowed, defaultLogoutRedirectUri } from './registry.js';
 import { issueProductToken, verifyProductToken, type ProductTokenClaims, type ToolClaim } from './tokens.js';
 import type { Role } from '../domain/roles.js';
 import type { VerifiedSession } from '../domain/sessions.js';
+import { roleIn } from '../domain/memberships.js';
+import { CONTROL_CENTER, controlCenterOrigin } from '../domain/control-center.js';
+import { hasPlatformAdmin, registerPlatformAdminToken, isIssuedPlatformAdminToken } from '../domain/platform-admin.js';
+
+function retiredAdminReturn(state: string | undefined): boolean {
+  if (!state) return false;
+  const [, encoded] = state.split('.');
+  if (!encoded) return false;
+  try {
+    const dest = Buffer.from(encoded, 'base64url').toString('utf8');
+    return dest === '/saas' || dest === '/super-admin';
+  } catch {
+    return false;
+  }
+}
 
 /**
  * SSO de AMG: el Core autentica, el subdominio valida la identidad.
@@ -74,8 +89,17 @@ export function authorize(params: AuthorizeParams): AuthorizeOutcome {
     };
   }
 
+  const privateClient = params.clientId === CONTROL_CENTER;
+  if (!privateClient && retiredAdminReturn(params.state)) {
+    recordAudit({actorUserId:session.userId,organizationId:session.organizationId,action:'sso.admin_retirado',target:params.clientId});
+    return {kind:'error',status:403,message:'La administración global de productos no está disponible.'};
+  }
+  if (privateClient && !hasPlatformAdmin(session.userId, session.organizationId)) {
+    recordAudit({actorUserId:session.userId,organizationId:session.organizationId,action:'control_center.access_denied',target:params.clientId});
+    return {kind:'error',status:403,message:'Acceso privado reservado a operadores.'};
+  }
   const access = productAccess(session.organizationId, params.clientId);
-  if (!access.allowed) {
+  if (!privateClient && !access.allowed) {
     recordAudit({
       actorUserId: session.userId,
       organizationId: session.organizationId,
@@ -194,8 +218,17 @@ export function exchangeCode(input: { code: string; clientId: string; clientSecr
   // Se vuelve a comprobar el acceso en el canje, no solo en el authorize: entre
   // los dos pasos alguien pudo cancelar la suscripción desde el Core.
   const access = productAccess(organization.id, input.clientId);
-  if (!access.allowed) throw new AppError(403, accessMessage(access.reason, input.clientId));
-
+  const admin = input.clientId === CONTROL_CENTER && hasPlatformAdmin(user.id, organization.id);
+  if (input.clientId === CONTROL_CENTER && !admin) throw new AppError(403,'Acceso privado revocado');
+  if (!admin && !access.allowed) throw new AppError(403, accessMessage(access.reason, input.clientId));
+  if (admin) {
+    const central = getCoreDb().db.select().from(schema.sessions).where(eq(schema.sessions.id, row.session_id ?? '')).get();
+    if (!central || central.status !== 'active' || central.revoked_at ||
+        Date.parse(central.expires_at) <= Date.now() || central.user_id !== user.id ||
+        central.active_organization_id !== organization.id || roleIn(user.id, organization.id) !== row.role) {
+      throw new AppError(403, 'La sesión administrativa ya no está activa');
+    }
+  }
   const jti = createId('jti');
   const accessToken = issueProductToken(
     {
@@ -203,7 +236,7 @@ export function exchangeCode(input: { code: string; clientId: string; clientSecr
       organizationId: organization.id,
       organizationSlug: organization.slug,
       organizationName: organization.name,
-      tools: organizationToolList(organization.id),
+      tools: admin ? administrativeTools() : organizationToolList(organization.id),
       role: row.role as Role,
       email: user.email,
       name: user.name,
@@ -214,10 +247,14 @@ export function exchangeCode(input: { code: string; clientId: string; clientSecr
     client.secret,
   );
 
+  if (admin) {
+    registerPlatformAdminToken(accessToken, user.id, organization.id,
+      Math.floor(Date.now() / 1000) + platformConfig.ssoTokenTtlSeconds);
+  }
   recordAudit({
     actorUserId: user.id,
     organizationId: organization.id,
-    action: 'sso.token_emitido',
+    action: admin ? 'sso.admin_token_emitido' : 'sso.token_emitido',
     target: input.clientId,
     metadata: { jti },
   });
@@ -240,6 +277,7 @@ export function exchangeCode(input: { code: string; clientId: string; clientSecr
 
 export interface IntrospectionResult {
   active: boolean;
+  platform_admin?: boolean;
   reason?: string;
   user_id?: string;
   organization_id?: string;
@@ -271,6 +309,18 @@ export function introspectToken(token: string, clientId: string, clientSecret: s
   const verified = verifyProductToken(token, client.secret, clientId);
   if (!verified.ok) return { active: false, reason: verified.reason };
   const claims: ProductTokenClaims = verified.claims;
+  if (client.status !== 'active') return { active: false, reason: 'aplicacion-inactiva' };
+  // La firma del JWT por sí sola no demuestra que la sesión central siga abierta.
+  const central = getCoreDb().db.select().from(schema.sessions).where(eq(schema.sessions.id, claims.sid)).get();
+  const expiry = central ? Date.parse(central.expires_at) : NaN;
+  if (!central || central.status !== 'active' || central.revoked_at || !Number.isFinite(expiry) ||
+      expiry <= Date.now() || central.user_id !== claims.sub || central.active_organization_id !== claims.org_id) {
+    return { active: false, reason: 'sesion-central-inactiva' };
+  }
+  if (roleIn(claims.sub, claims.org_id) !== claims.role) {
+    return { active: false, reason: 'membresia-cambio' };
+  }
+
 
   const user = findUserById(claims.sub);
   if (!user || user.status !== 'active') return { active: false, reason: 'usuario-inactivo', user_id: claims.sub };
@@ -281,20 +331,24 @@ export function introspectToken(token: string, clientId: string, clientSecret: s
   }
 
   const access = productAccess(organization.id, clientId);
-  if (!access.allowed) return { active: false, reason: access.reason, user_id: claims.sub };
-
+  const platformAdmin = clientId === CONTROL_CENTER &&
+    hasPlatformAdmin(user.id, organization.id) &&
+    isIssuedPlatformAdminToken(token, user.id, organization.id);
+  if (clientId === CONTROL_CENTER && !platformAdmin) return {active:false,reason:'admin-required'};
+  if (!platformAdmin && !access.allowed) return { active: false, reason: access.reason, user_id: claims.sub };
   return {
     active: true,
+    platform_admin: platformAdmin,
     user_id: claims.sub,
     organization_id: claims.org_id,
-    organization_slug: claims.org_slug,
-    organization_name: claims.org_name ?? organization.name,
-    tools: Array.isArray(claims.tools) ? claims.tools : [],
+    organization_slug: organization.slug,
+    organization_name: organization.name,
+    tools: platformAdmin ? administrativeTools() : organizationToolList(organization.id),
     role: claims.role,
     product: claims.product,
     session_id: claims.sid,
-    email: claims.email,
-    name: claims.name,
+    email: user.email,
+    name: user.name,
     expires_at: claims.exp,
   };
 }
@@ -409,4 +463,30 @@ export function safeReturnUrl(candidate: string | undefined | null): string | un
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Destino del logout central (RP-initiated).
+ *
+ * Si viene `client_id`, solo se acepta un destino registrado en
+ * `logout_redirect_uris` de ESE cliente; si el destino no esta autorizado se
+ * cae al primer destino del cliente (nunca a uno arbitrario). Sin `client_id`
+ * se mantiene la compatibilidad con las apps que usan `?redirect=`, filtrado
+ * por la lista de hosts de la plataforma.
+ */
+export function resolveLogoutRedirect(clientId: string | undefined, candidate: string | undefined): string {
+  if (clientId) {
+    const client = findSsoClient(clientId);
+    if (client && client.status === 'active') {
+      if (candidate && isLogoutRedirectUriAllowed(client, candidate)) return candidate;
+      const fallback = defaultLogoutRedirectUri(client) ?? safeReturnUrl(candidate);
+      if (fallback) return fallback;
+    }
+  }
+  return safeReturnUrl(candidate) ?? `${platformConfig.coreUrl}/`;
+}
+
+function administrativeTools(): ToolClaim[] {
+  const origin = controlCenterOrigin();
+  return origin ? [{slug:CONTROL_CENTER,name:'AMG Control Center',url:origin+'/'}] : [];
 }

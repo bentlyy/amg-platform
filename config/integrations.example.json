@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "integrations": [
+    {
+      "productId": "vitaria",
+      "slug": "vitaria",
+      "secretRef": "env:CC_VITARIA_METRICS_SECRET",
+      "installationId": "vitaria-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "vitaria",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolección",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud del producto",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Vitaria",
+      "category": "Salud",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.vitaria",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "clinics.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Clínicas",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "taller",
+      "slug": "taller",
+      "secretRef": "env:CC_TALLER_METRICS_SECRET",
+      "installationId": "taller-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "taller",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolección",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "TallerPro",
+      "category": "Operaciones",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.taller",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "workshops.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Talleres",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "agrobot",
+      "slug": "agrobot",
+      "secretRef": "env:CC_AGROBOT_METRICS_SECRET",
+      "installationId": "agrobot-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "agrobot",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolección",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "AgroBot Alert",
+      "category": "IoT",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.agrobot",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "users.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Usuarios locales",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "citas",
+      "slug": "citas",
+      "secretRef": "env:CC_CITAS_METRICS_SECRET",
+      "installationId": "citas-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolección",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Citas",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.citas",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        }
+      ]
+    }
+  ]
+}

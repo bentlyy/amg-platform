@@ -1,0 +1,1011 @@
+{
+  "version": 1,
+  "integrations": [
+    {
+      "productId": "vitaria",
+      "slug": "vitaria",
+      "secretRef": "env:CC_VITARIA_METRICS_SECRET",
+      "installationId": "vitaria-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "vitaria",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud del producto",
+          "description": "Solicita una comprobaciÃ³n firmada de health sin modificar datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Vitaria",
+      "category": "Salud",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.vitaria",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "clinics.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "ClÃ­nicas",
+          "coverage": "measured"
+        },
+        {
+          "key": "clinics.active",
+          "unit": "count",
+          "period": "current",
+          "label": "ClÃ­nicas activas",
+          "coverage": "measured"
+        },
+        {
+          "key": "users.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Usuarios",
+          "coverage": "measured"
+        },
+        {
+          "key": "appointments.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Reservas",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "taller",
+      "slug": "taller",
+      "secretRef": "env:CC_TALLER_METRICS_SECRET",
+      "installationId": "taller-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "taller",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "TallerPro",
+      "category": "Operaciones",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.taller",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "workshops.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Talleres",
+          "coverage": "measured"
+        },
+        {
+          "key": "workshops.active",
+          "unit": "count",
+          "period": "current",
+          "label": "Talleres habilitados",
+          "coverage": "measured"
+        },
+        {
+          "key": "users.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Usuarios",
+          "coverage": "measured"
+        },
+        {
+          "key": "clients.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Clientes agregados",
+          "coverage": "measured"
+        },
+        {
+          "key": "repairs.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Reparaciones",
+          "coverage": "measured"
+        },
+        {
+          "key": "repairs.open",
+          "unit": "count",
+          "period": "current",
+          "label": "Reparaciones abiertas",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "agrobot",
+      "slug": "agrobot",
+      "secretRef": "env:CC_AGROBOT_METRICS_SECRET",
+      "installationId": "agrobot-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "agrobot",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "AgroBot Alert",
+      "category": "IoT",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.agrobot",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "users.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Usuarios locales",
+          "coverage": "measured"
+        },
+        {
+          "key": "devices.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Unidades",
+          "coverage": "measured"
+        },
+        {
+          "key": "sensors.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Sensores",
+          "coverage": "measured"
+        },
+        {
+          "key": "alerts.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Alertas",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "citas",
+      "slug": "citas",
+      "secretRef": "env:CC_CITAS_METRICS_SECRET",
+      "installationId": "citas-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Citas",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.citas",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "appointments.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Citas",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "espacios",
+      "slug": "espacios",
+      "secretRef": "env:CC_ESPACIOS_METRICS_SECRET",
+      "installationId": "espacios-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Espacios",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.espacios",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "reservations.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Reservas",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "solicitudes",
+      "slug": "solicitudes",
+      "secretRef": "env:CC_SOLICITUDES_METRICS_SECRET",
+      "installationId": "solicitudes-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Solicitudes",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.solicitudes",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "requests.open",
+          "unit": "count",
+          "period": "current",
+          "label": "Solicitudes abiertas",
+          "coverage": "not_available"
+        }
+      ]
+    },
+    {
+      "productId": "inventario",
+      "slug": "inventario",
+      "secretRef": "env:CC_INVENTARIO_METRICS_SECRET",
+      "installationId": "inventario-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Inventario",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.inventario",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "stock_alerts.total",
+          "unit": "count",
+          "period": "current",
+          "label": "Alertas de stock",
+          "coverage": "not_available"
+        }
+      ]
+    },
+    {
+      "productId": "cotizaciones",
+      "slug": "cotizaciones",
+      "secretRef": "env:CC_COTIZACIONES_METRICS_SECRET",
+      "installationId": "cotizaciones-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Cotizaciones",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.cotizaciones",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "quotes.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Cotizaciones",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "crm",
+      "slug": "crm",
+      "secretRef": "env:CC_CRM_METRICS_SECRET",
+      "installationId": "crm-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "CRM",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.crm",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "contacts.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Contactos",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "activos",
+      "slug": "activos",
+      "secretRef": "env:CC_ACTIVOS_METRICS_SECRET",
+      "installationId": "activos-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Activos",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.activos",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "assets.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Activos",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "checklists",
+      "slug": "checklists",
+      "secretRef": "env:CC_CHECKLISTS_METRICS_SECRET",
+      "installationId": "checklists-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Checklists",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.checklists",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "inspections.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Inspecciones",
+          "coverage": "measured"
+        }
+      ]
+    },
+    {
+      "productId": "pagos",
+      "slug": "pagos",
+      "secretRef": "env:CC_PAGOS_METRICS_SECRET",
+      "installationId": "pagos-default",
+      "environment": "production",
+      "enabled": true,
+      "adapterKind": "suite",
+      "contractVersion": 2,
+      "capabilities": [
+        "summary",
+        "organizations",
+        "usage",
+        "sections",
+        "actions"
+      ],
+      "actions": [
+        {
+          "id": "collector.health.check",
+          "capability": "summary",
+          "label": "Verificar salud remota",
+          "description": "Consulta firmada read-only al producto (sin mutar negocio).",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "product",
+          "targetScope": "integration"
+        },
+        {
+          "id": "collector.refresh",
+          "capability": "summary",
+          "label": "Refrescar recolecciÃ³n",
+          "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
+          "risk": "read",
+          "requiredRole": "operator",
+          "confirmation": false,
+          "handler": "local",
+          "targetScope": "integration"
+        },
+        {
+          "id": "incident.acknowledge",
+          "capability": "summary",
+          "label": "Confirmar incidente local",
+          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "risk": "write",
+          "requiredRole": "admin",
+          "confirmation": true,
+          "handler": "local",
+          "targetScope": "integration"
+        }
+      ],
+      "name": "Pagos",
+      "category": "AMG Suite",
+      "originRef": "env:PRODUCT_PROBE_ORIGINS.pagos",
+      "healthPath": "/health",
+      "metricsPath": "/api/control-center/v1/summary",
+      "v2BasePath": "/api/control-center/v2",
+      "metrics": [
+        {
+          "key": "organizations.with_data",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Organizaciones con datos",
+          "coverage": "measured"
+        },
+        {
+          "key": "records.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Registros",
+          "coverage": "measured"
+        },
+        {
+          "key": "transactions.total",
+          "unit": "count",
+          "period": "all_time",
+          "label": "Cobros del mÃ³dulo",
+          "coverage": "measured"
+        }
+      ]
+    }
+  ]
+}
