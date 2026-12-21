@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHmac, randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import jwt from 'jsonwebtoken';
 import { createControlCenter } from '../../src/server.mjs';
 import { recordIncidentTransition } from '../../src/db/store.mjs';
@@ -131,6 +133,54 @@ test('v2 action endpoint validates CSRF, confirmation, step-up, idempotency and 
   } finally { await close(server); await close(core); app._controlCenterStore?.close?.(); }
 });
 
+test('fixture #13: se integra por manifest sin tocar router/UI',async()=>{
+  const dir = mkdtempSync(join(tmpdir(), 'amg-cc-fixture13-'));
+  const manifestPath = join(dir, 'integrations.json');
+  const configPath = resolve(fileURLToPath(new URL('../../../../config/integrations.json', import.meta.url)));
+  const canonical = JSON.parse(readFileSync(configPath,'utf8'));
+  canonical.integrations.push({
+    productId:'fixture13', slug:'fixture13', installationId:'fixture13-demo', environment:'demo', enabled:true,
+    adapterKind:'generic', contractVersion:2, capabilities:['summary'], name:'Sistema 13', category:'Prueba',
+    originRef:'env:CC_FIXTURE13_URL', secretRef:'env:CC_FIXTURE13_METRICS_SECRET', healthPath:'/health',
+    metricsPath:'/api/control-center/v1/summary', v2BasePath:'/api/control-center/v2',
+    metrics:[{key:'records.total',unit:'count',period:'all_time',label:'Registros'}],
+    actions:[]
+  });
+  writeFileSync(manifestPath, JSON.stringify(canonical), 'utf8');
+  const core=createServer(async(req,res)=>{
+    for await(const _ of req) {}
+    res.setHeader('content-type','application/json');
+    if(req.url==='/api/sso/token'){res.end(JSON.stringify({access_token:token}));return;}
+    if(req.url==='/api/sso/introspect'){res.end(JSON.stringify({active:true,platform_admin:true,user_id:'usr_fixture',organization_id:'org_fixture',organization_slug:'fixture',organization_name:'Fixture',role:'owner',email:'operator@example.test',name:'Fixture Operator',product:'control-center',session_id:'sid_fixture'}));return;}
+    if(req.url?.startsWith('/api/control-center/overview?section=')){res.end(JSON.stringify({...fixtureData, products:[...fixtureData.products,{slug:'fixture13',name:'Sistema 13',category:'Prueba',catalogStatus:'active',ssoStatus:'active',activeSubscriptions:0,runtime:{state:'not_measured',checkedAt:null}}]}));return;}
+    if(req.url==='/api/control-center/registry'){res.end(JSON.stringify({version:2,generatedAt:new Date().toISOString(),products:[...registryData.products,{slug:'fixture13',name:'Sistema 13',category:'Prueba',catalogStatus:'active',ssoStatus:'active'}]}));return;}
+    res.statusCode=404;res.end('{}');
+  });
+  const internalCore=await listen(core);
+  const app=createControlCenter({NODE_ENV:'production',CORE_URL:publicCore,CORE_INTERNAL_URL:internalCore,APP_URL:appUrl,AMG_SSO_CLIENT_SECRET:secret,CONTROL_CENTER_DB_PATH:':memory:',CONTROL_CENTER_INTEGRATIONS_FILE:manifestPath,CC_FIXTURE13_URL:'http://localhost:39999'});
+  const server=createServer(app);
+  try {
+    const url=await listen(server);
+    const req=(path,init={})=>fetch(url+path,{redirect:'manual',...init});
+    const init=await req('/dashboard');
+    const authorize=new URL(init.headers.get('location'));
+    const state=authorize.searchParams.get('state');
+    const stateCookie=sessionCookie(init,'__Host-amg_cc_oauth_state');
+    const callback=await req('/auth/callback?code=fixture-code&state='+encodeURIComponent(state),{headers:{cookie:stateCookie}});
+    const cookie=sessionCookie(callback,'__Host-amg_cc');
+    const dashboard=await (await req('/dashboard?section=products',{headers:{cookie}})).text();
+    assert.match(dashboard,/Sistema 13/);
+    assert.match(dashboard,/href="\/systems\/fixture13"/);
+    const system=await req('/systems/fixture13',{headers:{cookie}});
+    assert.equal(system.status,200);
+    const uiDashboard=await (await req('/api/control-center/ui/dashboard?section=products',{headers:{cookie}})).json();
+    assert(uiDashboard.products.some(p=>p.slug==='fixture13'));
+    const uiSystem=await req('/api/control-center/ui/systems/fixture13',{headers:{cookie}});
+    assert.equal(uiSystem.status,200);
+    assert.equal((await uiSystem.json()).product.slug,'fixture13');
+  } finally { await close(server); await close(core); app._controlCenterStore?.close?.(); rmSync(dir,{recursive:true,force:true}); }
+});
+
 test('UI React: endpoints JSON y shell comparten el BFF autorizado sin secretos',async()=>{
   const core=createServer(async(req,res)=>{
     for await(const _ of req) {}
@@ -179,7 +229,8 @@ test('UI React: endpoints JSON y shell comparten el BFF autorizado sin secretos'
       assert.match(html,/src="\/ui\/assets\//);
       assert.equal(html.includes(built.match(/src="([^"]+)"/)?.[1]||'__none__'),true);
       const systemShell=await (await req('/ui/systems/inventario',{headers:{cookie}})).text();
-      assert.match(systemShell,/data-page="system" data-slug="inventario"/);
+      assert.match(systemShell,/data-page="system"/);
+      assert.match(systemShell,/data-slug="inventario"/);
     }
   } finally { await close(server); await close(core); app._controlCenterStore?.close?.(); }
 });
