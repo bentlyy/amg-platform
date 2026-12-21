@@ -1,0 +1,25 @@
+{
+  "name": "@amg/control-center",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "collector": "node src/collector/worker.mjs",
+    "test": "node --test \"tests/*.test.mjs\" \"tests/integration/*.test.mjs\"",
+    "dev": "vite --config vite.config.ts",
+    "build": "vite build --config vite.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@bentlyy/auth-client": "0.1.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "express": "^4.21.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21"
+  },
+  "engines": {"node": ">=22"}
+}

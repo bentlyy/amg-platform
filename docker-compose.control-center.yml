@@ -1,0 +1,27 @@
+# Overlay adicional. Usar con docker-compose.dev.yml + docker-compose.hub.yml y .env.hub.
+services:
+  control-center:
+    build:
+      context: .
+      dockerfile: Dockerfile.control-center
+    container_name: amg-control-center
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3110:3110"
+    environment:
+      NODE_ENV: ${AMG_CONTROL_CENTER_NODE_ENV:-production}
+      PORT: "3110"
+      CORE_URL: ${AMG_CONTROL_CENTER_CORE_URL:-https://auth.amgdeveloper.cl}
+      CORE_INTERNAL_URL: http://core:3000
+      APP_URL: ${AMG_CONTROL_CENTER_APP_URL:-${AMG_CONTROL_CENTER_URL:?Configura AMG_CONTROL_CENTER_URL}}
+      AMG_SESSION_COOKIE: ${AMG_CONTROL_CENTER_SESSION_COOKIE:-__Host-amg_cc}
+      AMG_SSO_CLIENT_SECRET: ${AMG_CONTROL_CENTER_SECRET:?Configura AMG_CONTROL_CENTER_SECRET}
+      AMG_SSO_INTROSPECT: "1"
+    depends_on:
+      core:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:3110/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

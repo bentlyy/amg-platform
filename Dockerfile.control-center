@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1.7
+FROM node:20-bookworm-slim
+WORKDIR /app
+COPY package.json ./
+COPY packages/auth-client/package.json ./packages/auth-client/package.json
+COPY apps/control-center/package.json ./apps/control-center/package.json
+RUN --mount=type=cache,target=/root/.npm npm install --workspace @bentlyy/auth-client --workspace @amg/control-center --include-workspace-root
+COPY packages/auth-client ./packages/auth-client
+COPY apps/control-center ./apps/control-center
+RUN npm run build -w @bentlyy/auth-client
+RUN npm run build -w @amg/control-center
+ENV NODE_ENV=production
+USER node
+EXPOSE 3110
+CMD ["node","apps/control-center/src/server.mjs"]
