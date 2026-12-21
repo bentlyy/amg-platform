@@ -1,4 +1,4 @@
-export default function ProjectsSection() {
+export default function ProjectsSection(){
   return (
     <section className="block wrap" id="proyectos"><div className="section-head"><div className="section-head-main"><h2>Proyectos seleccionados</h2><p>Sistemas completos que reúnen desarrollo, diseño de arquitectura e infraestructura.</p></div></div>
 <div className="projects">
