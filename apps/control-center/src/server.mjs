@@ -200,10 +200,12 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
       const reg = (registry?.products||[]).find(p=>p.slug===slug);
       const base = (data.products||[]).find(p=>p.slug===slug) || {slug,name:reg?.name||slug,category:reg?.category||'Sistema',catalogStatus:reg?.catalogStatus||'unknown',ssoStatus:reg?.ssoStatus||'unknown',activeSubscriptions:null,subscriptions:null};
       const product = withRuntime([{...base, ...(reg||{})}]).find(p=>p.slug===slug);
+      if (product?.runtime?.organizations) product.runtime.organizations = dedupeOrganizations(product.runtime.organizations);
       const linkage = linkageSummary(product, parts.rollups);
       return {data:{product,...parts,...parts.options,linkage,operator:data.operator,generatedAt:data.generatedAt,mode:data.mode},coreDown:false};
     } catch {
       const product = {slug,name:parts.integration.slug,category:'Sistema',catalogStatus:'unknown',ssoStatus:'unknown',activeSubscriptions:null,runtime:store.getRuntime(slug),integration:parts.integration};
+      if (product?.runtime?.organizations) product.runtime.organizations = dedupeOrganizations(product.runtime.organizations);
       const linkage = linkageSummary(product, parts.rollups);
       return {data:{product,...parts,...parts.options,linkage,operator:req.amg?.name||'Operador',generatedAt:new Date().toISOString(),mode:'degraded'},coreDown:true};
     }
