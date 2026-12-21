@@ -246,9 +246,17 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
   app._controlCenterStore = store;
   app.startCollector = () => {
     const mode=String(env.CONTROL_CENTER_COLLECTOR_MODE||'embedded').toLowerCase();
-    if(mode==='embedded' && String(env.NODE_ENV||'').toLowerCase()!=='test') { store.prune(); store.collector.start(); }
+    if(mode==='embedded' && String(env.NODE_ENV||'').toLowerCase()!=='test') {
+      store.prune();
+      store.collector.start();
+      const pruneMs = Math.max(300000, Number(env.CONTROL_CENTER_PRUNE_MS || 3600000));
+      const pruneTimer = setInterval(() => { try { store.prune(); } catch {} }, pruneMs);
+      pruneTimer.unref?.();
+      app._controlCenterPruneTimer = pruneTimer;
+    }
     return store.collector;
   };
+  app.stopCollector = () => { try { store.collector.stop(); } catch {} try { if (app._controlCenterPruneTimer) clearInterval(app._controlCenterPruneTimer); } catch {} };
   app.stopCollector = () => { try { store.collector.stop(); } catch {} };
   return app;
 }

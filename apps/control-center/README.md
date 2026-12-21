@@ -19,7 +19,7 @@ Cliente SSO interno de AMG Core. Aplicación Express con SSR heredado, UI React/
 Variables principales (normalmente en `.env.hub`):
 - `CORE_URL` / `CORE_INTERNAL_URL` / `APP_URL` / `AMG_SSO_CLIENT_SECRET`
 - `CONTROL_CENTER_DB_PATH` (default `./data/control-center.sqlite`)
-- `CONTROL_CENTER_POLL_MS` (default `60000`), `CONTROL_CENTER_CONCURRENCY` (default `4`), `CONTROL_CENTER_STALE_MS` (default `180000`), `CONTROL_CENTER_COVERAGE_WINDOW_MS` (default `86400000`).
+- `CONTROL_CENTER_POLL_MS` (default `60000`), `CONTROL_CENTER_CONCURRENCY` (default `4`), `CONTROL_CENTER_STALE_MS` (default `180000`), `CONTROL_CENTER_COVERAGE_WINDOW_MS` (default `86400000`), `CONTROL_CENTER_PRUNE_MS` (default `3600000`).
 - `CONTROL_CENTER_COLLECTOR_MODE=embedded|worker|off` (default `embedded`; `worker` deja el HTTP solo como lector).
 - `CC_<SLUG>_METRICS_SECRET` por instalación (declarado como `secretRef`); `AMG_CONTROL_CENTER_METRICS_SECRET` queda solo como fallback transitorio.
 - `CONTROL_CENTER_MFA_MODE=stepup` y `CONTROL_CENTER_MFA_SECRET` (paso externo para escrituras en producción; MFA real sigue en Fase 5).
