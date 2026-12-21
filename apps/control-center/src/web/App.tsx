@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Action, ContractSection, DashboardData, Product, SectionBlock, SystemData, UiMeta } from './types';
 
@@ -9,26 +9,26 @@ const sectionTitles: Record<string, string> = {
   users: 'Usuarios',
   subscriptions: 'Suscripciones',
   payments: 'Pagos',
-  audit: 'Auditoría',
-  operations: 'Operación',
+  audit: 'AuditorÃ­a',
+  operations: 'OperaciÃ³n',
 };
 const sectionDescriptions: Record<string, string> = {
   overview: 'Estado central, integraciones y actividad agregada de productos.',
-  products: 'Estado real, contrato, suscripciones y métricas agregadas por sistema.',
+  products: 'Estado real, contrato, suscripciones y mÃ©tricas agregadas por sistema.',
   organizations: 'Organizaciones registradas en AMG Core.',
   users: 'Cuentas centrales y pertenencias.',
   subscriptions: 'Contratos registrados en Core.',
   payments: 'Importes registrados en Core (sin demo/internas).',
   audit: 'Actividad reciente registrada en AMG Core.',
-  operations: 'Estado de integraciones, snapshots y salud de recolección.',
+  operations: 'Estado de integraciones, snapshots y salud de recolecciÃ³n.',
 };
 const stateLabels: Record<string, string> = {
   active: 'Activo', inactive: 'Inactivo', disabled: 'Deshabilitado', missing: 'No registrado',
   suspended: 'Suspendido', pending: 'Pendiente', expired: 'Vencido', cancelled: 'Cancelado',
   paid: 'Pagado', confirmed: 'Confirmado', failed: 'Fallido', refunded: 'Reembolsado',
   customer: 'Cliente', demo: 'Demo', internal: 'Interna', operator: 'Operador', user: 'Usuario',
-  up: 'En línea', degraded: 'Degradado', down: 'Caído', not_configured: 'Sin configurar',
-  not_measured: 'Pendiente de medición', unavailable: 'No disponible', fresh: 'Fresco',
+  up: 'En lÃ­nea', degraded: 'Degradado', down: 'CaÃ­do', not_configured: 'Sin configurar',
+  not_measured: 'Pendiente de mediciÃ³n', unavailable: 'No disponible', fresh: 'Fresco',
   stale: 'Obsoleto', ok: 'Correcto', skipped: 'Omitido', queued: 'En cola', requested: 'Solicitado',
   unknown: 'Desconocido', partial: 'Parcial', measured: 'Medido', not_available: 'No disponible',
 };
@@ -52,15 +52,15 @@ function bootstrap(): UiMeta {
   };
 }
 function text(value: unknown): string {
-  if (value === null || value === undefined || value === '') return 'sin medición';
+  if (value === null || value === undefined || value === '') return 'sin mediciÃ³n';
   if (typeof value === 'number') return new Intl.NumberFormat('es-CL').format(value);
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }
 function date(value: unknown): string {
-  if (!value) return '—';
+  if (!value) return 'â€”';
   const parsed = new Date(String(value));
-  return Number.isNaN(+parsed) ? '—' : new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' }).format(parsed);
+  return Number.isNaN(+parsed) ? 'â€”' : new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' }).format(parsed);
 }
 function stateText(value: unknown): string {
   const key = String(value ?? 'unknown');
@@ -107,7 +107,7 @@ function SearchForm({ section, q, limit }: { section: string; q: string; limit: 
       <input type="hidden" name="section" value={section} />
       <label className="sr-only" htmlFor="cc-q">Buscar</label>
       <input id="cc-q" name="q" placeholder="Filtrar registros visibles" defaultValue={q} maxLength={100} />
-      <label className="sr-only" htmlFor="cc-limit">Filas por página</label>
+      <label className="sr-only" htmlFor="cc-limit">Filas por pÃ¡gina</label>
       <select id="cc-limit" name="limit" defaultValue={limit || '50'}>
         {[25, 50, 100, 200].map(value => <option key={value} value={value}>{value}</option>)}
       </select>
@@ -122,49 +122,49 @@ function Brand() {
 function DashboardNav({ active }: { active: string }) {
   const item = (section: string) => <a className={`nav-item${section === active ? ' selected' : ''}`} href={`/ui/dashboard?section=${encodeURIComponent(section)}`} aria-current={section === active ? 'page' : undefined}>{sectionTitles[section]}</a>;
   return (
-    <nav aria-label="Navegación administrativa">
+    <nav aria-label="NavegaciÃ³n administrativa">
       <p className="nav-label">PLATAFORMA</p>{item('overview')}{item('products')}{item('operations')}
-      <p className="nav-label">GESTIÓN CENTRAL</p>{['organizations', 'users', 'subscriptions', 'payments'].map(item)}
+      <p className="nav-label">GESTIÃ“N CENTRAL</p>{['organizations', 'users', 'subscriptions', 'payments'].map(item)}
       <p className="nav-label">SEGURIDAD</p>{item('audit')}
     </nav>
   );
 }
 function SystemNav({ slug }: { slug: string }) {
   return (
-    <nav aria-label="Navegación de sistema">
+    <nav aria-label="NavegaciÃ³n de sistema">
       <p className="nav-label">SISTEMA</p>
       <a className="nav-item selected" href={`/ui/systems/${encodeURIComponent(slug)}`}>Resumen</a>
       <a className="nav-item" href="#administrar">Administrar</a>
-      <a className="nav-item" href="/ui/dashboard?section=products">← Todos los sistemas</a>
+      <a className="nav-item" href="/ui/dashboard?section=products">â† Todos los sistemas</a>
     </nav>
   );
 }
 function Shell({ title, eyebrow, description, operator, generatedAt, coreUrl, refresh, nav, children }: { title: string; eyebrow: string; description: string; operator: string; generatedAt?: string; coreUrl: string; refresh: string; nav: ReactNode; children: ReactNode }) {
   return (
     <div className="layout">
-      <aside className="sidebar"><Brand />{nav}<div className="sidebar-bottom"><a className="nav-item" href={`${coreUrl}/mi-cuenta`}>AMG Auth ↗</a><a className="nav-item logout" href="/auth/logout">Cerrar sesión</a><small>AMG · Administración privada</small></div></aside>
+      <aside className="sidebar"><Brand />{nav}<div className="sidebar-bottom"><a className="nav-item" href={`${coreUrl}/mi-cuenta`}>AMG Auth â†—</a><a className="nav-item logout" href="/auth/logout">Cerrar sesiÃ³n</a><small>AMG Â· AdministraciÃ³n privada</small></div></aside>
       <main className="main">
         <header className="topbar"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div><div className="profile"><span className="private-dot" /><div><strong>{operator || 'Operador autorizado'}</strong><small>Operador autorizado</small></div></div></header>
-        <div className="statusbar"><span><i /> Datos consultados</span><span>{date(generatedAt)}</span><a className="subtle" href={refresh}>Actualizar ↻</a></div>
+        <div className="statusbar"><span><i /> Datos consultados</span><span>{date(generatedAt)}</span><a className="subtle" href={refresh}>Actualizar â†»</a></div>
         {children}
-        <footer>AMG Control Center · Datos agregados y operaciones autorizadas</footer>
+        <footer>AMG Control Center Â· Datos agregados y operaciones autorizadas</footer>
       </main>
     </div>
   );
 }
 function Loading({ error }: { error?: string }) {
   if (error) return <p className="notice" role="alert">{error}</p>;
-  return <p className="notice" role="status">Consultando datos autorizados…</p>;
+  return <p className="notice" role="status">Consultando datos autorizadosâ€¦</p>;
 }
 function summaryText(product: Product): string {
   const summary = product.runtime?.summary;
-  if (!summary) return 'Sin métricas';
-  return Object.entries(summary).slice(0, 6).map(([key, value]) => `${key}: ${text(value)}`).join(' · ');
+  if (!summary) return 'Sin mÃ©tricas';
+  return Object.entries(summary).slice(0, 6).map(([key, value]) => `${key}: ${text(value)}`).join(' Â· ');
 }
 function productsTable(products: Product[]) {
   return (
     <DataTable
-      headers={['Sistema', 'Categoría', 'Estado', 'Catálogo', 'SSO', 'Suscripciones activas', 'Datos del producto', 'Ficha']}
+      headers={['Sistema', 'CategorÃ­a', 'Estado', 'CatÃ¡logo', 'SSO', 'Suscripciones activas', 'Datos del producto', 'Ficha']}
       rows={products.map(product => [
         <><strong>{product.name ?? product.slug}</strong><small>{product.slug}</small></>,
         text(product.category),
@@ -173,7 +173,7 @@ function productsTable(products: Product[]) {
         <Pill value={product.ssoStatus} />,
         text(product.activeSubscriptions),
         <small>{summaryText(product)}</small>,
-        <a className="subtle" href={`/ui/systems/${encodeURIComponent(product.slug)}`}>Abrir ficha →</a>,
+        <a className="subtle" href={`/ui/systems/${encodeURIComponent(product.slug)}`}>Abrir ficha â†’</a>,
       ])}
       empty="Sin sistemas disponibles."
     />
@@ -187,9 +187,9 @@ function pager(section: string, q: string, page: PageInfo, limit: string) {
   const build = (cursor: string) => `/ui/dashboard?section=${encodeURIComponent(section)}${q ? `&q=${encodeURIComponent(q)}` : ''}&limit=${encodeURIComponent(limit)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
   return (
     <div className="pager">
-      <small>Mostrando {offset + 1}–{Math.min(offset + Number(limit) || 50, total)} de {text(total)}</small>
-      {offset > 0 ? <a className="subtle" href={build(String(Math.max(0, offset - (Number(limit) || 50))))}>← Anterior</a> : <span className="muted">← Anterior</span>}
-      {next ? <a className="subtle" href={build(String(next))}>Siguiente →</a> : <span className="muted">Siguiente →</span>}
+      <small>Mostrando {offset + 1}â€“{Math.min(offset + Number(limit) || 50, total)} de {text(total)}</small>
+      {offset > 0 ? <a className="subtle" href={build(String(Math.max(0, offset - (Number(limit) || 50))))}>â† Anterior</a> : <span className="muted">â† Anterior</span>}
+      {next ? <a className="subtle" href={build(String(next))}>Siguiente â†’</a> : <span className="muted">Siguiente â†’</span>}
     </div>
   );
 }
@@ -216,18 +216,18 @@ function DashboardContent({ data, section, meta, listSection }: { data: Dashboar
     const kinds = Object.fromEntries((data.organizationKinds ?? []).map(item => [item.kind ?? 'unknown', item.total ?? 0]));
     return (
       <>
-        {data.mode === 'demo' ? <p className="notice">Core en modo demostración. No interpretar altas demo como clientes o ventas reales.</p> : null}
+        {data.mode === 'demo' ? <p className="notice">Core en modo demostraciÃ³n. No interpretar altas demo como clientes o ventas reales.</p> : null}
         <MetricGrid items={[
-          { label: 'Sistemas configurados', value: products.filter(product => product.catalogStatus === 'active').length, detail: 'Según registro de Core' },
+          { label: 'Sistemas configurados', value: products.filter(product => product.catalogStatus === 'active').length, detail: 'SegÃºn registro de Core' },
           { label: 'Organizaciones activas', value: metrics.activeOrganizations, detail: 'Sin demo ni cuentas internas' },
           { label: 'Usuarios activos', value: metrics.activeUsers, detail: 'Cuentas del Core' },
           { label: 'Sesiones vigentes', value: metrics.activeSessions, detail: 'Sesiones centrales no vencidas' },
         ]} />
         <div className="overview-grid">
-          <Panel title="Sistemas" action={<a className="subtle" href="/ui/dashboard?section=products">Ver todos →</a>} note="Datos agregados por adapter/snapshot. No se navega a paneles admin de producto.">
+          <Panel title="Sistemas" action={<a className="subtle" href="/ui/dashboard?section=products">Ver todos â†’</a>} note="Datos agregados por adapter/snapshot. No se navega a paneles admin de producto.">
             <div className="system-list">{products.slice(0, 6).map(product => <div className="system-row" key={product.slug}><span className="system-mark">{product.name?.slice(0, 2).toUpperCase() ?? product.slug.slice(0, 2).toUpperCase()}</span><div><strong>{product.name ?? product.slug}</strong><small>{text(product.category)}</small><small>{summaryText(product)}</small></div><Pill value={product.runtime?.state ?? 'not_measured'} /><a className="subtle" href={`/ui/systems/${encodeURIComponent(product.slug)}`}>Ficha</a></div>)}</div>
           </Panel>
-          <Panel title="Operación central" note="Core = identidad/comercial. Productos = operación local.">
+          <Panel title="OperaciÃ³n central" note="Core = identidad/comercial. Productos = operaciÃ³n local.">
             <Facts items={[
               { label: 'Organizaciones registradas', value: text(metrics.totalOrganizations) },
               { label: 'Usuarios registrados', value: text(metrics.totalUsers) },
@@ -236,24 +236,24 @@ function DashboardContent({ data, section, meta, listSection }: { data: Dashboar
             ]} />
           </Panel>
         </div>
-        <Panel title="Clasificación de organizaciones" note="Demo e interna no cuentan como clientes ni ventas reales.">
-          <DataTable headers={['Clasificación', 'Organizaciones']} rows={[['Demo', text(kinds.demo ?? 0)], ['Interna', text(kinds.internal ?? 0)], ['Cliente', text(kinds.customer ?? 0)]]} />
+        <Panel title="ClasificaciÃ³n de organizaciones" note="Demo e interna no cuentan como clientes ni ventas reales.">
+          <DataTable headers={['ClasificaciÃ³n', 'Organizaciones']} rows={[['Demo', text(kinds.demo ?? 0)], ['Interna', text(kinds.internal ?? 0)], ['Cliente', text(kinds.customer ?? 0)]]} />
         </Panel>
-        <Panel title="Actividad reciente" action={<a className="subtle" href="/ui/dashboard?section=audit">Ver auditoría →</a>} note="Eventos del Core.">
-          <DataTable headers={['Fecha', 'Acción', 'Actor', 'Organización', 'Destino']} rows={(data.audit ?? []).slice(0, 8).map(row => [date(row.created_at), text(row.action), text(row.actor), text(row.organization), text(row.target)])} />
+        <Panel title="Actividad reciente" action={<a className="subtle" href="/ui/dashboard?section=audit">Ver auditorÃ­a â†’</a>} note="Eventos del Core.">
+          <DataTable headers={['Fecha', 'AcciÃ³n', 'Actor', 'OrganizaciÃ³n', 'Destino']} rows={(data.audit ?? []).slice(0, 8).map(row => [date(row.created_at), text(row.action), text(row.actor), text(row.organization), text(row.target)])} />
         </Panel>
       </>
     );
   }
   if (section === 'products') {
-    return <Panel title="Sistemas registrados" action={<SearchForm section={section} q={meta.q ?? ''} limit={meta.limit ?? '50'} />} note="Estado medido por /health y contrato v1/v2; filtro y paginación aplicados en Core/BFF. Sin navegación a paneles admin antiguos.">{productsTable(products)}{page ? pager(section, meta.q ?? '', page, meta.limit ?? '50') : null}</Panel>;
+    return <Panel title="Sistemas registrados" action={<SearchForm section={section} q={meta.q ?? ''} limit={meta.limit ?? '50'} />} note="Estado medido por /health y contrato v1/v2; filtro y paginaciÃ³n aplicados en Core/BFF. Sin navegaciÃ³n a paneles admin antiguos.">{productsTable(products)}{page ? pager(section, meta.q ?? '', page, meta.limit ?? '50') : null}</Panel>;
   }
   if (['organizations', 'users', 'subscriptions', 'audit'].includes(section)) {
     const columns: Record<string, string[]> = {
-      organizations: ['Nombre', 'Identificador', 'Clasificación', 'Estado', 'Miembros', 'Creada'],
+      organizations: ['Nombre', 'Identificador', 'ClasificaciÃ³n', 'Estado', 'Miembros', 'Creada'],
       users: ['Nombre', 'Tipo', 'Estado', 'Organizaciones', 'Creado'],
-      subscriptions: ['Organización', 'Producto', 'Clasificación', 'Estado registrado', 'Fin de período'],
-      audit: ['Fecha', 'Acción', 'Actor', 'Organización', 'Destino'],
+      subscriptions: ['OrganizaciÃ³n', 'Producto', 'ClasificaciÃ³n', 'Estado registrado', 'Fin de perÃ­odo'],
+      audit: ['Fecha', 'AcciÃ³n', 'Actor', 'OrganizaciÃ³n', 'Destino'],
     };
     const rows: Record<string, Array<Record<string, unknown>>> = {
       organizations: data.organizations ?? [],
@@ -267,31 +267,31 @@ function DashboardContent({ data, section, meta, listSection }: { data: Dashboar
       subscriptions: row => [text(row.organization), text(row.product), <Pill value={row.kind} />, <Pill value={row.status} />, date(row.current_period_end)],
       audit: row => [date(row.created_at), text(row.action), text(row.actor), text(row.organization), text(row.target)],
     };
-    return <Panel title={sectionTitles[section]} action={<SearchForm section={section} q={meta.q ?? ''} limit={meta.limit ?? '50'} />} note="Filtro y paginación en servidor. Sin correos, credenciales ni datos clínicos."><DataTable headers={columns[section]} rows={rows[section].map(render[section])} />{page ? pager(section, meta.q ?? '', page, meta.limit ?? '50') : null}</Panel>;
+    return <Panel title={sectionTitles[section]} action={<SearchForm section={section} q={meta.q ?? ''} limit={meta.limit ?? '50'} />} note="Filtro y paginaciÃ³n en servidor. Sin correos, credenciales ni datos clÃ­nicos."><DataTable headers={columns[section]} rows={rows[section].map(render[section])} />{page ? pager(section, meta.q ?? '', page, meta.limit ?? '50') : null}</Panel>;
   }
   if (section === 'payments') {
-    return <Panel title="Pagos por moneda y estado" note="Datos registrados, no conciliación bancaria."><DataTable headers={['Moneda', 'Estado registrado', 'Pagos', 'Importe acumulado']} rows={(data.payments ?? []).map(row => [text(row.currency), <Pill value={row.status} />, text(row.total), `${text(row.currency)} ${text(row.amount)}`])} /></Panel>;
+    return <Panel title="Pagos por moneda y estado" note="Datos registrados, no conciliaciÃ³n bancaria."><DataTable headers={['Moneda', 'Estado registrado', 'Pagos', 'Importe acumulado']} rows={(data.payments ?? []).map(row => [text(row.currency), <Pill value={row.status} />, text(row.total), `${text(row.currency)} ${text(row.amount)}`])} /></Panel>;
   }
   const ints = data.integrations ?? [];
   const stats = data.collector?.stats ?? {};
   return (
     <>
-      <Panel title="Integraciones y recolección" note="Collector local con snapshots en SQLite. Errores no bloquean la UI.">
-        <DataTable headers={['Sistema', 'Instalación', 'Entorno', 'Último chequeo', 'Estado', 'Frescura', 'Latencia', 'Origen']} rows={ints.map(row => [text(row.slug), text(row.installation_id), text(row.environment), date(row.last_checked_at), <Pill value={row.last_status} />, <Pill value={row.freshness} />, row.last_latency_ms == null ? '—' : `${text(row.last_latency_ms)} ms`, text(row.origin)]) } />
+      <Panel title="Integraciones y recolecciÃ³n" note="Collector local con snapshots en SQLite. Errores no bloquean la UI.">
+        <DataTable headers={['Sistema', 'InstalaciÃ³n', 'Entorno', 'Ãšltimo chequeo', 'Estado', 'Frescura', 'Latencia', 'Origen']} rows={ints.map(row => [text(row.slug), text(row.installation_id), text(row.environment), date(row.last_checked_at), <Pill value={row.last_status} />, <Pill value={row.freshness} />, row.last_latency_ms == null ? 'â€”' : `${text(row.last_latency_ms)} ms`, text(row.origin)]) } />
       </Panel>
-      <Panel title="Observabilidad del collector" note="Backoff+jitter, lock por instalación y dedupe de snapshots. Una app lenta no bloquea la navegación.">
+      <Panel title="Observabilidad del collector" note="Backoff+jitter, lock por instalaciÃ³n y dedupe de snapshots. Una app lenta no bloquea la navegaciÃ³n.">
         <Facts items={[
-          { label: 'Última corrida', value: date((stats.lastRun as Record<string, unknown> | undefined)?.finished_at) },
-          { label: 'Éxitos / fallos / omitidos', value: `${text(stats.ok)} / ${text(stats.failed)} / ${text(stats.skipped)}` },
+          { label: 'Ãšltima corrida', value: date((stats.lastRun as Record<string, unknown> | undefined)?.finished_at) },
+          { label: 'Ã‰xitos / fallos / omitidos', value: `${text(stats.ok)} / ${text(stats.failed)} / ${text(stats.skipped)}` },
           { label: 'Frescos / obsoletos / sin medir', value: `${text(stats.fresh)} / ${text(stats.stale)} / ${text(stats.unmeasured)}` },
-          { label: 'Duración media', value: `${text(stats.avgDurationMs)} ms` },
-          { label: 'Próximo reintento', value: date(stats.nextRetryAt) },
+          { label: 'DuraciÃ³n media', value: `${text(stats.avgDurationMs)} ms` },
+          { label: 'PrÃ³ximo reintento', value: date(stats.nextRetryAt) },
           { label: 'Brechas registradas', value: text(data.collector?.gaps?.length ?? 0) },
         ]} />
-        <DataTable headers={['Corrida', 'Tipo', 'Inicio', 'Fin', 'Total', 'OK', 'Fallos', 'Omitidos', 'Duración']} rows={(data.collector?.runs ?? []).map(row => [text(String(row.id ?? '').slice(0, 8)), text(row.kind), date(row.started_at), date(row.finished_at), text(row.total), text(row.ok), text(row.failed), text(row.skipped), `${text(row.duration_ms)} ms`])} empty="Sin corridas registradas." />
+        <DataTable headers={['Corrida', 'Tipo', 'Inicio', 'Fin', 'Total', 'OK', 'Fallos', 'Omitidos', 'DuraciÃ³n']} rows={(data.collector?.runs ?? []).map(row => [text(String(row.id ?? '').slice(0, 8)), text(row.kind), date(row.started_at), date(row.finished_at), text(row.total), text(row.ok), text(row.failed), text(row.skipped), `${text(row.duration_ms)} ms`])} empty="Sin corridas registradas." />
       </Panel>
-      <Panel title="Incidentes de integración" note="Transiciones derivadas de health/collector."><DataTable headers={['Apertura', 'Cierre', 'Severidad', 'Sistema', 'Mensaje']} rows={(data.incidents ?? []).map(row => [date(row.opened_at), date(row.closed_at), text(row.severity), text(row.integration_key), text(row.message)])} empty="Sin incidentes abiertos/cerrados." /></Panel>
-      <Panel title="Auditoría operativa (Control Center)" note="Acciones del BFF/collector (no reemplaza auditoría Core)."><DataTable headers={['Fecha', 'Acción', 'Actor', 'Destino', 'Estado']} rows={(data.commandAudit ?? []).map(row => [date(row.created_at), text(row.action), text(row.actor_name ?? row.actor_user_id), text(row.target), <Pill value={row.status} />])} empty="Sin acciones registradas." /></Panel>
+      <Panel title="Incidentes de integraciÃ³n" note="Transiciones derivadas de health/collector."><DataTable headers={['Apertura', 'Cierre', 'Severidad', 'Sistema', 'Mensaje']} rows={(data.incidents ?? []).map(row => [date(row.opened_at), date(row.closed_at), text(row.severity), text(row.integration_key), text(row.message)])} empty="Sin incidentes abiertos/cerrados." /></Panel>
+      <Panel title="AuditorÃ­a operativa (Control Center)" note="Acciones del BFF/collector (no reemplaza auditorÃ­a Core)."><DataTable headers={['Fecha', 'AcciÃ³n', 'Actor', 'Destino', 'Estado']} rows={(data.commandAudit ?? []).map(row => [date(row.created_at), text(row.action), text(row.actor_name ?? row.actor_user_id), text(row.target), <Pill value={row.status} />])} empty="Sin acciones registradas." /></Panel>
     </>
   );
 }
@@ -305,7 +305,7 @@ function TrendChart({ block }: { block: SectionBlock }) {
   const line = points.map((point, index) => `${(index / Math.max(1, points.length - 1)) * 100},${28 - ((point.value - min) / span) * 24}`).join(' ');
   return (
     <>
-      <svg className="sparkline" viewBox="0 0 100 30" role="img" aria-label={`Tendencia de ${block.title ?? block.label ?? block.id ?? 'métrica'} entre ${text(min)} y ${text(max)}`} preserveAspectRatio="none">
+      <svg className="sparkline" viewBox="0 0 100 30" role="img" aria-label={`Tendencia de ${block.title ?? block.label ?? block.id ?? 'mÃ©trica'} entre ${text(min)} y ${text(max)}`} preserveAspectRatio="none">
         <title>{`Tendencia entre ${text(min)} y ${text(max)}`}</title>
         <polyline points={line} fill="none" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
@@ -315,12 +315,12 @@ function TrendChart({ block }: { block: SectionBlock }) {
 }
 function DistributionBars({ block }: { block: SectionBlock }) {
   const items = (block.items ?? []).filter(item => typeof item.value === 'number' && Number.isFinite(item.value)) as Array<{ label?: string; value: number; unit?: string }>;
-  if (!items.length) return <p className="muted">Sin distribución disponible.</p>;
+  if (!items.length) return <p className="muted">Sin distribuciÃ³n disponible.</p>;
   const max = Math.max(...items.map(item => item.value)) || 1;
   return (
     <>
       <div className="distribution-list">{items.map(item => <div className="distribution-item" key={`${item.label ?? 'item'}-${item.value}`}><span>{text(item.label)}</span><progress value={item.value} max={max} aria-label={`${text(item.label)}: ${text(item.value)} ${text(item.unit ?? 'count')}`} /><strong>{text(item.value)} {text(item.unit ?? 'count')}</strong></div>)}</div>
-      <DataTable headers={['Categoría', 'Valor', 'Unidad']} rows={items.map(item => [text(item.label), text(item.value), text(item.unit ?? 'count')])} />
+      <DataTable headers={['CategorÃ­a', 'Valor', 'Unidad']} rows={items.map(item => [text(item.label), text(item.value), text(item.unit ?? 'count')])} />
     </>
   );
 }
@@ -345,7 +345,7 @@ function ContractSections({ sections }: { sections: ContractSection[] }) {
         return (
           <section className="contract-section" id={`section-${encodeURIComponent(section.sectionId)}`} key={section.sectionId}>
             <Panel title={section.title ?? section.sectionId} action={<span className="pill">{stateText(section.coverage ?? 'partial')}</span>} note={section.description ?? section.note}>
-              {kpis.length ? <MetricGrid items={kpis.map(block => ({ label: block.label ?? block.metricKey ?? block.id ?? 'Métrica', value: block.value, detail: `${text(block.unit ?? 'count')} · ${text(block.period ?? 'snapshot')}` }))} /> : null}
+              {kpis.length ? <MetricGrid items={kpis.map(block => ({ label: block.label ?? block.metricKey ?? block.id ?? 'MÃ©trica', value: block.value, detail: `${text(block.unit ?? 'count')} Â· ${text(block.period ?? 'snapshot')}` }))} /> : null}
               {blocks.filter(block => block.kind !== 'kpi').map((block, index) => <BlockPanel key={`${block.id ?? block.kind}-${index}`} block={block} />)}
             </Panel>
           </section>
@@ -356,21 +356,21 @@ function ContractSections({ sections }: { sections: ContractSection[] }) {
 }
 function ActionCards({ actions, product, meta, idempotencyKey, actionState }: { actions: Action[]; product: Product; meta: UiMeta; idempotencyKey?: string; actionState?: SystemData['actionState'] }) {
   return (
-    <Panel title="Administrar" note="Solo comandos enumerados, con permisos específicos, confirmación cuando aplica, idempotencia y auditoría. Ningún proxy genérico ni SQL arbitrario.">
-      {actionState?.message ? <p className="notice"><strong>Acción {actionState.action ?? '-'}:</strong> {actionState.status ?? 'error'} — {actionState.message}</p> : null}
+    <Panel title="Administrar" note="Solo comandos enumerados, con permisos especÃ­ficos, confirmaciÃ³n cuando aplica, idempotencia y auditorÃ­a. NingÃºn proxy genÃ©rico ni SQL arbitrario.">
+      {actionState?.message ? <p className="notice"><strong>AcciÃ³n {actionState.action ?? '-'}:</strong> {actionState.status ?? 'error'} â€” {actionState.message}</p> : null}
       <div className="action-grid" id="administrar">
         {actions.map(action => (
           <article className="action-card" key={action.id}>
             <header><h3>{action.label ?? action.id}</h3><Pill value={action.risk === 'write' ? 'queued' : 'fresh'} /></header>
             {action.description ? <p>{action.description}</p> : null}
-            <small>Capability {text(action.capability)} · rol {text(action.requiredRole ?? 'operator')} · {action.confirmation ? 'confirmación obligatoria' : 'sin confirmación'}</small>
+            <small>Capability {text(action.capability)} Â· rol {text(action.requiredRole ?? 'operator')} Â· {action.confirmation ? 'confirmaciÃ³n obligatoria' : 'sin confirmaciÃ³n'}</small>
             <form method="post" action={`/api/control-center/v2/actions/${encodeURIComponent(action.id)}`}>
               <input type="hidden" name="csrf" value={meta.csrf} />
               <input type="hidden" name="target" value={product.slug} />
               <input type="hidden" name="format" value="form" />
               <input type="hidden" name="idempotencyKey" value={`${idempotencyKey ?? ''}-${action.id}`} />
-              <label className="field"><span>Motivo operativo</span><input name="reason" maxLength={300} placeholder="Sin datos clínicos ni secretos" /></label>
-              {action.confirmation ? <label className="field"><span>Confirmación</span><input name="confirm" maxLength={200} required placeholder={`CONFIRMAR ${action.id} ${product.slug}`} /></label> : null}
+              <label className="field"><span>Motivo operativo</span><input name="reason" maxLength={300} placeholder="Sin datos clÃ­nicos ni secretos" /></label>
+              {action.confirmation ? <label className="field"><span>ConfirmaciÃ³n</span><input name="confirm" maxLength={200} required placeholder={`CONFIRMAR ${action.id} ${product.slug}`} /></label> : null}
               <button className="button secondary" type="submit">Ejecutar</button>
             </form>
           </article>
@@ -389,28 +389,29 @@ function SystemView({ meta }: { meta: UiMeta }) {
   const catalog = product?.integration?.metrics ?? product?.runtime?.v2?.metricCatalog ?? [];
   const refresh = `/ui/systems/${encodeURIComponent(slug)}`;
   return (
-    <Shell title={product?.name ?? slug} eyebrow="FICHA DE SISTEMA" description="Datos agregados y estado técnico. Sin navegación a panel admin antiguo." operator={data?.operator ?? ''} generatedAt={data?.generatedAt} coreUrl={meta.coreUrl} refresh={refresh} nav={<SystemNav slug={slug} />}>
+    <Shell title={product?.name ?? slug} eyebrow="FICHA DE SISTEMA" description="Datos agregados y estado tÃ©cnico. Sin navegaciÃ³n a panel admin antiguo." operator={data?.operator ?? ''} generatedAt={data?.generatedAt} coreUrl={meta.coreUrl} refresh={refresh} nav={<SystemNav slug={slug} />}>
       {loading ? <Loading /> : null}
       {error ? <Loading error={error} /> : null}
       {data && product ? (
         <>
-          {data.mode === 'demo' ? <p className="notice">Core en modo demostración.</p> : null}
+          {data.mode === 'demo' ? <p className="notice">Core en modo demostraciÃ³n.</p> : null}
           {data.ui.coreDown ? <p className="notice" role="status">Core no disponible: se muestran snapshots locales, sin valores inventados.</p> : null}
           <MetricGrid items={[
-            { label: 'Estado', value: stateText(data.states?.[0]?.last_status ?? product.runtime?.state ?? 'not_measured'), detail: `Último chequeo ${date(product.runtime?.checkedAt)}` },
-            { label: 'Contrato', value: product.runtime?.version ? `v${product.runtime.version}` : '—', detail: 'v2 preferido, v1 compat' },
-            { label: 'Métricas', value: summary.length, detail: 'Agregadas; null = no medido' },
-            { label: 'Instalación', value: text(product.integration?.installationId), detail: text(product.integration?.environment) },
+            { label: 'Estado', value: stateText(data.states?.[0]?.last_status ?? product.runtime?.state ?? 'not_measured'), detail: `Ãšltimo chequeo ${date(product.runtime?.checkedAt)}` },
+            { label: 'Contrato', value: product.runtime?.version ? `v${product.runtime.version}` : 'â€”', detail: 'v2 preferido, v1 compat' },
+            { label: 'MÃ©tricas', value: summary.length, detail: 'Agregadas; null = no medido' },
+            { label: 'InstalaciÃ³n', value: text(product.integration?.installationId), detail: text(product.integration?.environment) },
           ]} />
-          <Panel title="Métricas agregadas" note="Cero = medido en cero. Ausencia/null = no medido/no aplica."><DataTable headers={['Métrica', 'Valor']} rows={summary.map(([key, value]) => [<strong>{key}</strong>, text(value)])} empty="Sin métricas disponibles." /></Panel>
-          {catalog.length ? <Panel title="Cobertura de métricas declaradas" note="Inventario declarado en config/integrations.json; no se deriva de nombres de tablas."><DataTable headers={['Métrica', 'Clave', 'Unidad / periodo', 'Cobertura', 'Último valor']} rows={catalog.map(row => [text(row.label), text(row.key), `${text(row.unit)} / ${text(row.period)}`, <Pill value={row.coverage} />, row.key && Object.prototype.hasOwnProperty.call(product.runtime?.summary ?? {}, String(row.key)) ? text((product.runtime?.summary ?? {})[String(row.key)]) : 'sin medición'])} /></Panel> : null}
-          {data.coverage?.length ? <Panel title="Cobertura observada por métrica" note="Cobertura = muestras medidas / muestras capturadas. Null nunca se convierte en cero."><DataTable headers={['Métrica', 'Muestras', 'Medidas', 'Cobertura', 'Mín', 'Máx', 'Promedio', 'Último', 'Ventana']} rows={data.coverage.slice(0, 30).map(row => [text(row.key), text(row.samples), text(row.measured), `${Math.round(Number(row.coverageRatio ?? 0) * 100)}%`, text(row.min_value), text(row.max_value), text(row.avg_value), text(row.value), row.window_start ? `${date(row.window_start)} → ${date(row.window_end)}` : text(row.period)])} /></Panel> : null}
+          <Panel title="MÃ©tricas agregadas" note="Cero = medido en cero. Ausencia/null = no medido/no aplica."><DataTable headers={['MÃ©trica', 'Valor']} rows={summary.map(([key, value]) => [<strong>{key}</strong>, text(value)])} empty="Sin mÃ©tricas disponibles." /></Panel>
+          {catalog.length ? <Panel title="Cobertura de mÃ©tricas declaradas" note="Inventario declarado en config/integrations.json; no se deriva de nombres de tablas."><DataTable headers={['MÃ©trica', 'Clave', 'Unidad / periodo', 'Cobertura', 'Ãšltimo valor']} rows={catalog.map(row => [text(row.label), text(row.key), `${text(row.unit)} / ${text(row.period)}`, <Pill value={row.coverage} />, row.key && Object.prototype.hasOwnProperty.call(product.runtime?.summary ?? {}, String(row.key)) ? text((product.runtime?.summary ?? {})[String(row.key)]) : 'sin mediciÃ³n'])} /></Panel> : null}
+          {data.coverage?.length ? <Panel title="Cobertura observada por mÃ©trica" note="Cobertura = muestras medidas / muestras capturadas. Null nunca se convierte en cero."><DataTable headers={['MÃ©trica', 'Muestras', 'Medidas', 'Cobertura', 'MÃ­n', 'MÃ¡x', 'Promedio', 'Ãšltimo', 'Ventana']} rows={data.coverage.slice(0, 30).map(row => [text(row.key), text(row.samples), text(row.measured), `${Math.round(Number(row.coverageRatio ?? 0) * 100)}%`, text(row.min_value), text(row.max_value), text(row.avg_value), text(row.value), row.window_start ? `${date(row.window_start)} â†’ ${date(row.window_end)}` : text(row.period)])} /></Panel> : null}
           {usage ? <Panel title="Uso / actividad (serie)" note={usage.note ?? 'Serie agregada por adapter; null/ausencia = no medido.'}><Facts items={[{ label: 'Cobertura', value: <Pill value={usage.coverage} /> }, { label: 'Ventana', value: text(usage.window) }, { label: 'Generado', value: date(usage.generatedAt) }]} /><TrendChart block={{ id: 'usage', kind: 'trend', series: usage.series }} /></Panel> : null}
           <ContractSections sections={sections} />
-          <Panel title="Capacidades y contrato" note="Registry Core + snapshots CC. Sin acceso admin heredado."><Facts items={[{ label: 'Capacidades', value: text((product.capabilities ?? []).join(', ') || 'summary') }, { label: 'Origen', value: text(product.integration?.origin) }, { label: 'SSO / Catálogo', value: `${text(product.ssoStatus)} / ${text(product.catalogStatus)}` }, { label: 'Acciones', value: text((data.actions ?? []).length) }]} /></Panel>
+                    <Panel title="Capacidades y contrato" note="Registry Core + snapshots CC. Sin acceso admin heredado."><Facts items={[{ label: 'Capacidades', value: text((product.capabilities ?? []).join(', ') || 'summary') }, { label: 'Origen', value: text(product.integration?.origin) }, { label: 'SSO / Catálogo', value: `${text(product.ssoStatus)} / ${text(product.catalogStatus)}` }, { label: 'Acciones', value: text((data.actions ?? []).length) }]} /></Panel>
+          <Panel title="Vínculo de organizaciones" note="Dedupe local por Core org/local org; sin fusionar por nombre/email."><Facts items={[{ label: 'Vinculadas a Core', value: text(data.linkage?.linked ?? 0) }, { label: 'Pendientes de vincular', value: text(data.linkage?.unlinked ?? 0) }, { label: 'Únicas (dedupe)', value: text(data.linkage?.unique ?? 0) }, { label: 'Fuente', value: text(data.linkage?.source ?? 'runtime') }]} /></Panel>
           <Panel title="Estado de integración" note="La disponibilidad se mide por adapter/health; no por visitas de usuario."><DataTable headers={['Instalación', 'Entorno', 'Estado', 'Último chequeo', 'Error']} rows={(data.states ?? []).map(row => [text(row.installation_id), text(row.environment), <Pill value={row.last_status} />, date(row.last_checked_at), text(row.last_error)])} empty="Sin estado registrado." /></Panel>
-          {product.runtime?.organizations?.length ? <Panel title="Organizaciones (agregado)" note="Datos agregados. Sin PII ni payloads de negocio."><DataTable headers={['Org local', 'Core org', 'Estado', 'Actividad', 'Métricas']} rows={product.runtime.organizations.slice(0, 50).map(row => [text(row.localOrgId), text(row.coreOrgId), <Pill value={row.status} />, date(row.lastBusinessActivityAt), text(row.metrics)])} /></Panel> : null}
-          {data.series?.length ? <Panel title="Historial de snapshots" note="Serie local reciente (SQLite)."><DataTable headers={['Captura', 'Estado', 'Latencia', 'Métricas']} rows={data.series.slice(-10).reverse().map(row => [date(row.captured_at), <Pill value={row.status} />, row.latency_ms == null ? '—' : `${text(row.latency_ms)} ms`, row.summary ? `${Object.keys(row.summary as object).length} claves` : '—'])} /></Panel> : null}
+          {product.runtime?.organizations?.length ? <Panel title="Organizaciones (agregado)" note="Datos agregados. Sin PII ni payloads de negocio."><DataTable headers={['Org local', 'Core org', 'Estado', 'Actividad', 'MÃ©tricas']} rows={product.runtime.organizations.slice(0, 50).map(row => [text(row.localOrgId), text(row.coreOrgId), <Pill value={row.status} />, date(row.lastBusinessActivityAt), text(row.metrics)])} /></Panel> : null}
+          {data.series?.length ? <Panel title="Historial de snapshots" note="Serie local reciente (SQLite)."><DataTable headers={['Captura', 'Estado', 'Latencia', 'MÃ©tricas']} rows={data.series.slice(-10).reverse().map(row => [date(row.captured_at), <Pill value={row.status} />, row.latency_ms == null ? 'â€”' : `${text(row.latency_ms)} ms`, row.summary ? `${Object.keys(row.summary as object).length} claves` : 'â€”'])} /></Panel> : null}
           <ActionCards actions={data.actions ?? []} product={product} meta={meta} idempotencyKey={data.idempotencyKey} actionState={data.actionState} />
         </>
       ) : null}
@@ -440,3 +441,4 @@ export default function App() {
   const meta = bootstrap();
   return meta.page === 'system' && meta.slug ? <SystemView meta={meta} /> : <DashboardView meta={meta} />;
 }
+

@@ -108,6 +108,7 @@ export type SystemData = {
   series?: Array<Record<string, unknown>>;
   rollups?: Array<Record<string, unknown>>;
   coverage?: Array<Record<string, unknown>>;
+  linkage?: { linked?: number; unlinked?: number; unique?: number; source?: string };
   actions?: Action[];
   actionState?: { action?: string; status?: string; message?: string };
   idempotencyKey?: string;

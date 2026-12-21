@@ -132,12 +132,24 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     data.collector = {dbPath, pollMs:Number(env.CONTROL_CENTER_POLL_MS||60000), stats:store.stats(), runs:store.runs(10), gaps:store.gaps(5)};
     return {data,view};
   }
+  function dedupeBy(items, keyFn) {
+    const seen = new Set();
+    const out = [];
+    for (const item of Array.isArray(items) ? items : []) {
+      const key = String(keyFn(item) || '').trim();
+      if (!key) { out.push(item); continue; }
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+    return out;
+  }
   function systemPayload(req,slug){
     const integration = integrations.find(i=>i.slug===slug);
     if(!integration) return null;
     const states = store.getStates().filter(s=>s.slug===slug);
     const series = store.series(slug, 20);
-    const rollups = store.orgRollups(slug, 50);
+    const rollups = dedupeBy(store.orgRollups(slug, 200), r => r.local_org_id || r.coreOrgId || r.core_org_id).slice(0, 50);
     const coverage = store.metricCoverage(slug, {windowMs:Number(env.CONTROL_CENTER_COVERAGE_WINDOW_MS||86400000)});
     const actionState = {
       action: typeof req.query.action === 'string' ? req.query.action.slice(0, 80) : '',
@@ -146,6 +158,29 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     };
     const options = { actions: integration.actions || [], actionState, idempotencyKey: randomUUID() };
     return {integration,states,series,rollups,coverage,options};
+  }
+  function linkageSummary(product, rollups) {
+    const rows = Array.isArray(product?.runtime?.organizations) ? product.runtime.organizations : [];
+    const seen = new Set();
+    let linked = 0;
+    let unlinked = 0;
+    for (const row of rows) {
+      const local = String(row?.localOrgId || row?.id || row?.organizationId || '').trim();
+      const core = String(row?.coreOrgId || '').trim();
+      const key = core ? `core:${core}` : (local ? `local:${local}` : '');
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      if (core) linked++; else if (local) unlinked++;
+    }
+    if (!rows.length) {
+      for (const row of Array.isArray(rollups) ? rollups : []) {
+        const local = String(row?.local_org_id || '').trim();
+        if (!local || seen.has(`local:${local}`)) continue;
+        seen.add(`local:${local}`);
+        unlinked++;
+      }
+    }
+    return { linked, unlinked, unique: linked + unlinked, source: rows.length ? 'runtime' : 'rollups' };
   }
   async function systemData(req,slug){
     const parts=systemPayload(req,slug);
@@ -156,10 +191,12 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
       const reg = (registry?.products||[]).find(p=>p.slug===slug);
       const base = (data.products||[]).find(p=>p.slug===slug) || {slug,name:reg?.name||slug,category:reg?.category||'Sistema',catalogStatus:reg?.catalogStatus||'unknown',ssoStatus:reg?.ssoStatus||'unknown',activeSubscriptions:null,subscriptions:null};
       const product = withRuntime([{...base, ...(reg||{})}]).find(p=>p.slug===slug);
-      return {data:{product,...parts,...parts.options,operator:data.operator,generatedAt:data.generatedAt,mode:data.mode},coreDown:false};
+      const linkage = linkageSummary(product, parts.rollups);
+      return {data:{product,...parts,...parts.options,linkage,operator:data.operator,generatedAt:data.generatedAt,mode:data.mode},coreDown:false};
     } catch {
       const product = {slug,name:parts.integration.slug,category:'Sistema',catalogStatus:'unknown',ssoStatus:'unknown',activeSubscriptions:null,runtime:store.getRuntime(slug),integration:parts.integration};
-      return {data:{product,...parts,...parts.options,operator:req.amg?.name||'Operador',generatedAt:new Date().toISOString(),mode:'degraded'},coreDown:true};
+      const linkage = linkageSummary(product, parts.rollups);
+      return {data:{product,...parts,...parts.options,linkage,operator:req.amg?.name||'Operador',generatedAt:new Date().toISOString(),mode:'degraded'},coreDown:true};
     }
   }
   function uiAuth(req){
