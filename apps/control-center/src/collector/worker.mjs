@@ -13,9 +13,13 @@ const store = createControlCenterStore({
   staleAfterMs: Number(env.CONTROL_CENTER_STALE_MS || 180000),
 });
 
+store.prune();
 store.collector.start();
+const pruneMs = Math.max(300000, Number(env.CONTROL_CENTER_PRUNE_MS || 3600000));
+const pruneTimer = setInterval(() => { try { store.prune(); } catch {} }, pruneMs);
+pruneTimer.unref?.();
 console.log(`AMG Control Center collector activo: ${integrations.length} integraciones, ${dbPath}`);
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => { store.close(); process.exit(0); });
+  process.on(signal, () => { try { clearInterval(pruneTimer); } catch {} store.close(); process.exit(0); });
 }

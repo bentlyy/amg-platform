@@ -19,7 +19,7 @@ Implementado sin cambios destructivos ni despliegue:
 
 Fase 2 — persistencia y actividad:
 - Collector desacoplado de HTTP: `src/collector/runner.mjs` con concurrencia limitada (4 por defecto), backoff exponencial + jitter, lock por instalación en SQLite (`collector_locks`), schedule de reintentos (`collector_schedule`) y journal de corridas/jobs (`collector_runs`, `collector_jobs`). Dedupe de snapshots por ventana corta y lock que impide solapamiento entre app/worker.
-- Worker opcional 24/7: `npm run collector -w @amg/control-center` (`src/collector/worker.mjs`) usa el mismo manifest/SQLite sin abrir servidor HTTP; `CONTROL_CENTER_COLLECTOR_MODE=worker` deja al web solo como lector. Con `embedded` (default) el collector sigue dentro del proceso web.
+- Worker opcional 24/7: `npm run collector -w @amg/control-center` (`src/collector/worker.mjs`) usa el mismo manifest/SQLite sin abrir servidor HTTP; `CONTROL_CENTER_COLLECTOR_MODE=worker` deja al web solo como lector. Con `embedded` (default) el collector sigue dentro del proceso web. CONTROL_CENTER_PRUNE_MS (default 3600000) ejecuta retención local periódica (snapshots/observaciones/rollups/auditoría).
 - Series y cobertura por métrica: tabla `metric_observations` guarda valor (o `null`), unidad, periodo, cobertura y ventana; `getMetricCoverage` resume muestras/medidas/min/max/avg por métrica. La ficha muestra "Cobertura observada por métrica (ventana)" además del inventario declarado.
 - Brechas y frescura: `collector_gaps` registra el intervalo sin medición al reiniciar; la UI distingue `fresh`/`stale`/`not_measured` y nunca muestra dato viejo como actual ni ausencia como cero.
 - Observabilidad: sección "Operación" muestra última corrida, éxitos/fallos/omitidos, duración media, próximo reintento, brechas y estado fresco/obsoleto por integración; `/health` expone un resumen agregado sin nombres ni PII.
@@ -267,4 +267,6 @@ Pendiente de verificaciÃ³n en navegador real o con Access configurado:
 - Este workspace no es repositorio Git; no se hizo commit ni push.
 - La instalaciÃ³n raÃ­z es `C:\Users\garay\OneDrive\Escritorio\Amg`; la referencia v5 sigue en `C:\Users\garay\OneDrive\Escritorio\AMG-Completo-Control-Center\Amg` y el backup previo en `C:\Users\garay\OneDrive\Escritorio\Amg\backups\pre-v5-20261216`.
 - Los tokens de Cloudflare y credenciales R2 compartidos durante la sesiÃ³n deben rotarse; no se guardaron en este documento ni en scripts. No imprimir contraseÃ±as ni tokens en consolas compartidas.
+
+
 
