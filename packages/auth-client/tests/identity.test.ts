@@ -118,6 +118,11 @@ describe('buildLoginUrl', () => {
 
     const limpio = new URL(buildLoginUrl(base, 'https://malo.com/robo'));
     expect(limpio.searchParams.get('return_to')).toBeNull();
+    expect(limpio.searchParams.get('return_url')).toBeNull();
+
+    const permitido = new URL(buildLoginUrl(base, '/inventario/stock'));
+    expect(permitido.searchParams.get('return_to')).toBe('/inventario/stock');
+    expect(permitido.searchParams.get('return_url')).toBe('https://inventario.amgdeveloper.cl/inventario/stock');
   });
 
   it('redirectUriFor une producto y callback sin doble barra', () => {
@@ -290,5 +295,25 @@ describe('state OAuth ligado a la cookie del navegador', () => {
     const res = mockRes();
     const state = issueOAuthState(res, cfg, 'https://malo.com/robo');
     expect(consumeOAuthState(mockReq(res.cookies), res, cfg, state)).toBe('/');
+  });
+});
+
+describe('private Core transport', () => {
+  it('uses internal endpoint without changing JWT issuer or browser authorize URL', async () => {
+    const cfg = {...config('inventario',SECRETO_INVENTARIO),coreInternalUrl:'http://core:3000',callbackPath:'/auth/callback'};
+    const result = await exchangeCode('fixture-code',cfg,redirectUriFor(cfg),async (url, init) => {
+      expect(url).toBe('http://core:3000/api/sso/token');
+      expect(init?.redirect).toBe('error');
+      expect(init?.signal).toBeDefined();
+      return new Response(JSON.stringify({access_token:firmar()}),{status:200});
+    });
+    expect(result.ok).toBe(true);
+    const online = await introspect('fixture-token',cfg,async (url,init)=>{
+      expect(url).toBe('http://core:3000/api/sso/introspect');
+      expect(init?.redirect).toBe('error');
+      return new Response(JSON.stringify({active:false}),{status:200});
+    });
+    expect(online).toEqual({ok:true,active:false});
+    expect(buildLoginUrl(cfg,'/')).toMatch(/^https:\/\/amgdeveloper\.cl\/api\/sso\/authorize/);
   });
 });

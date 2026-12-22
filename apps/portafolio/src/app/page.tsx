@@ -1,5 +1,12 @@
-import Script from "next/script";
 import "./portfolio.css";
+import { homeSchema, publicMetadata } from "@/lib/seo";
+import JsonLd from "@/components/portfolio/JsonLd";
+
+export const metadata = publicMetadata(
+  "Alejandro Muñoz Garay | Ingeniero Civil en Informática y Full Stack Developer",
+  "Portafolio profesional de Alejandro Muñoz Garay en Chile: desarrollo de software, sistemas SaaS, arquitectura, IoT y proyectos de AMG.",
+  "/",
+);
 import SiteHeader from "@/components/portfolio/SiteHeader";
 import HeroSection from "@/components/portfolio/HeroSection";
 import ProjectsSection from "@/components/portfolio/ProjectsSection";
@@ -12,6 +19,7 @@ import ProjectDialog from "@/components/portfolio/ProjectDialog";
 export default function Home() {
   return (
     <div className="portfolio-root">
+      <JsonLd data={homeSchema()} />
       <SiteHeader />
       <main>
         <HeroSection />
@@ -22,7 +30,6 @@ export default function Home() {
       </main>
       <PortfolioFooter />
       <ProjectDialog />
-      <Script src="/portfolio.js" strategy="afterInteractive" />
     </div>
   );
 }

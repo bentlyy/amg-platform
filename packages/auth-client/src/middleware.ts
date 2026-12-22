@@ -22,6 +22,8 @@ export interface MountOptions {
   publicPaths?: (string | RegExp)[];
   /** Páginas de error propias del producto, si el default no alcanza. */
   renderError?: (req: Request, res: Response, reason: AmgErrorReason) => void;
+  /** Optional callback error view, e.g. CSP-compatible private dashboard. */
+  renderCallbackError?: (req: Request, res: Response, status: number, message: string) => void;
   /** Nombre para los títulos de error. */
   productName?: string;
 }
@@ -40,7 +42,7 @@ function readCookie(req: Request, name: string): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(';')) {
     const [k, ...rest] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(rest.join('='));
+    if (k === name) { try { return decodeURIComponent(rest.join('=')); } catch { return undefined; } }
   }
   return undefined;
 }
@@ -56,7 +58,7 @@ function setSessionCookie(res: Response, config: AmgResolvedConfig, token: strin
 }
 
 function clearSessionCookie(res: Response, config: AmgResolvedConfig): void {
-  res.clearCookie?.(config.sessionCookie, { path: '/' });
+  res.clearCookie?.(config.sessionCookie, { httpOnly:true, secure:config.isProd, sameSite:'lax', path:'/' });
 }
 
 function stateCookieName(config: AmgResolvedConfig): string {
@@ -83,27 +85,31 @@ export function issueOAuthState(res: Response, config: AmgResolvedConfig, return
   return state;
 }
 
-export function consumeOAuthState(
+function validateOAuthState(
   req: Request,
   res: Response,
   config: AmgResolvedConfig,
   state?: string,
-): string {
+): string | null {
   const name = stateCookieName(config);
   const cookie = readCookie(req, name);
-  res.clearCookie?.(name, { path: '/' });
-  if (!cookie || !state || cookie.length !== state.length) return '/';
+  res.clearCookie?.(name, { httpOnly:true, secure:config.isProd, sameSite:'lax', path:'/' });
+  if (!cookie || !state || cookie.length !== state.length) return null;
   const received = Buffer.from(cookie);
   const expected = Buffer.from(state);
-  if (!timingSafeEqual(received, expected)) return '/';
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
   const [nonce, encoded, signature, ...rest] = state.split('.');
-  if (!nonce || !encoded || !signature || rest.length) return '/';
+  if (!nonce || !encoded || !signature || rest.length) return null;
   const expectedSignature = stateSignature(config, `${nonce}.${encoded}`);
   const a = Buffer.from(signature);
   const b = Buffer.from(expectedSignature);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return '/';
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   const returnTo = Buffer.from(encoded, 'base64url').toString('utf8');
-  return isSafeReturnTo(returnTo) ? returnTo : '/';
+  return isSafeReturnTo(returnTo) ? returnTo : null;
+}
+
+export function consumeOAuthState(req: Request, res: Response, config: AmgResolvedConfig, state?: string): string {
+  return validateOAuthState(req, res, config, state) ?? '/';
 }
 
 function loginUrlFor(res: Response, config: AmgResolvedConfig, returnTo?: string): string {
@@ -197,11 +203,21 @@ export function mountAmgAuth(config: AmgResolvedConfig, options: MountOptions = 
     if (config.introspect) {
       introspect(token, config)
         .then((result) => {
-          if (result.ok && result.active) return next();
+          if (result.ok && result.active && result.identity &&
+              result.identity.userId === verified.identity.userId &&
+              result.identity.organizationId === verified.identity.organizationId &&
+              result.identity.sessionId === verified.identity.sessionId &&
+              result.identity.product === config.clientId) {
+            req.amg = result.identity;
+            return next();
+          }
           clearSessionCookie(res, config);
+          if (result.ok && !result.active && req.method === 'GET' && !wantsJson(req)) {
+            return res.redirect(302, loginUrlFor(res, config, req.originalUrl));
+          }
           renderError(req, res, result.ok ? 'sin-acceso' : 'core-caido');
         })
-        .catch(() => next());
+        .catch(() => { clearSessionCookie(res, config); renderError(req, res, 'core-caido'); });
       return;
     }
     return next();
@@ -211,10 +227,18 @@ export function mountAmgAuth(config: AmgResolvedConfig, options: MountOptions = 
     void (async () => {
       const code = typeof req.query.code === 'string' ? req.query.code : undefined;
       const state = typeof req.query.state === 'string' ? req.query.state : undefined;
+      if (!code && options.renderCallbackError) return options.renderCallbackError(req,res,400,'Falta el código de inicio de sesión.');
       if (!code) return res.status(400).send(errorPage({ title: 'Falta el código', message: 'Volvé a iniciar sesión.', loginUrl: loginUrlFor(res, config, '/'), productName: options.productName }));
 
+      const dest = validateOAuthState(req, res, config, state);
+      if (dest === null && options.renderCallbackError) return options.renderCallbackError(req,res,400,'El inicio de sesión caducó o no es válido.');
+      if (dest === null) return res.status(400).send(errorPage({ title: 'Acceso caducado o inválido', message: 'Inicia sesión nuevamente desde la aplicación.', loginUrl: loginUrlFor(res, config, '/'), productName: options.productName }));
       const exchanged = await exchangeCode(code, config, redirectUriFor(config));
       if (!exchanged.ok) {
+        if (options.renderCallbackError) {
+          const wait = exchanged.retryAfterSeconds ? ' Espera '+exchanged.retryAfterSeconds+' segundos antes de intentar nuevamente.' : '';
+          return options.renderCallbackError(req,res,exchanged.status ?? 503,exchanged.reason+wait);
+        }
         // Un límite de solicitudes (429) o un Core momentáneamente caído no son un
         // callejón sin salida: el código ya se gastó, así que el reintento tiene que
         // volver a arrancar el authorize completo, no repetir este callback.
@@ -223,20 +247,27 @@ export function mountAmgAuth(config: AmgResolvedConfig, options: MountOptions = 
           errorPage({
             title: 'No pudimos iniciar sesión',
             message: exchanged.reason,
-            retryUrl: transitorio ? loginUrlFor(res, config, consumeOAuthState(req, res, config, state)) : undefined,
+            retryUrl: transitorio ? loginUrlFor(res, config, dest) : undefined,
             retryAfterSeconds: exchanged.retryAfterSeconds,
             productName: options.productName,
           }),
         );
       }
       setSessionCookie(res, config, exchanged.accessToken);
-      return res.redirect(302, consumeOAuthState(req, res, config, state));
+      return res.redirect(302, dest);
     })();
   };
 
   const logout: RequestHandler = (_req, res) => {
     clearSessionCookie(res, config);
-    res.redirect(302, `${config.coreUrl}/api/logout?redirect=${encodeURIComponent(config.productUrl)}`);
+    // RP-initiated logout: se identifica el cliente y se propone volver a su
+    // propio origen. El Core solo lo acepta si ese destino esta registrado en
+    // los logout_redirect_uris del cliente; si no, usa el destino por defecto.
+    const dest = `${config.productUrl}/`;
+    res.redirect(
+      302,
+      `${config.coreUrl}/api/sso/logout?client_id=${encodeURIComponent(config.clientId)}&post_logout_redirect_uri=${encodeURIComponent(dest)}`,
+    );
   };
 
   // El callback y el logout se resuelven acá mismo, antes del guard: si no,

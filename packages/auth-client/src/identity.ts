@@ -20,6 +20,8 @@ export interface AmgIdentity {
   /** Herramientas a las que la organización tiene acceso. */
   tools: ToolIdentity[];
   role: Role;
+  /** Set only by a successful online Core introspection. */
+  platformAdmin?: boolean;
   email: string;
   name: string;
   product: string;
@@ -109,6 +111,7 @@ export function verifyIdentity(token: string, config: Pick<AmgConfig, 'clientSec
 
 export interface IntrospectionResponse {
   active: boolean;
+  platform_admin?: boolean;
   reason?: string;
   user_id?: string;
   organization_id?: string;
@@ -139,8 +142,10 @@ export async function introspect(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true; active: boolean; identity?: AmgIdentity } | { ok: false; reason: 'core-caido' }> {
   try {
-    const res = await fetchImpl(`${config.coreUrl}/api/sso/introspect`, {
+    const res = await fetchImpl(`${config.coreInternalUrl ?? config.coreUrl}/api/sso/introspect`, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         token,
@@ -161,6 +166,7 @@ export async function introspect(
         organizationName: body.organization_name ?? '',
         tools: readTools(body.tools),
         role: (body.role ?? 'member') as Role,
+        platformAdmin: body.platform_admin === true,
         email: body.email ?? '',
         name: body.name ?? '',
         product: body.product ?? config.clientId,
@@ -190,8 +196,10 @@ export async function exchangeCode(
   | { ok: false; reason: string; status?: number; retryAfterSeconds?: number }
 > {
   try {
-    const res = await fetchImpl(`${config.coreUrl}/api/sso/token`, {
+    const res = await fetchImpl(`${config.coreInternalUrl ?? config.coreUrl}/api/sso/token`, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         code,

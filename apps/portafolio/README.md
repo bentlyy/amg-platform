@@ -23,3 +23,6 @@ npm start
 
 ## Enlace
 https://github.com/bentlyy/Portafolio-Web-
+
+## SEO y verificación
+Consulta [docs/SEO-PUBLICACION.md](docs/SEO-PUBLICACION.md) para las rutas nuevas, publicación, verificación de SEO y la lista de pruebas SSO. El paquete oficial @bentlyy/auth-client sigue siendo obligatorio.

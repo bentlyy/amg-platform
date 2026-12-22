@@ -8,6 +8,8 @@
 export interface AmgConfig {
   /** URL pública del Core: https://amgdeveloper.cl */
   coreUrl: string;
+  /** Private backend transport, never used as browser URL or JWT issuer. */
+  coreInternalUrl?: string;
   /** URL pública de ESTE producto: https://inventario.amgdeveloper.cl (el slug) */
   productUrl: string;
   /** Identificador de esta aplicación. Por convención = slug del producto. */
@@ -42,6 +44,13 @@ function bool(value: string | undefined, fallback: boolean): boolean {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, productSlug?: string): AmgResolvedConfig {
   const coreUrl = (env.CORE_URL ?? env.AMG_CORE_URL ?? 'http://localhost:3008').replace(/\/+$/, '');
+  const internal = env.CORE_INTERNAL_URL?.replace(/\/+$/, '') || undefined;
+  if (internal) {
+    const url = new URL(internal);
+    if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+      throw new Error('CORE_INTERNAL_URL debe ser un origen HTTP(S) sin credenciales ni rutas');
+    }
+  }
   const clientId = env.AMG_SSO_CLIENT_ID ?? productSlug ?? '';
   const clientSecret = env.AMG_SSO_CLIENT_SECRET ?? '';
   const productUrl = (env.APP_URL ?? env.PUBLIC_URL ?? '').replace(/\/+$/, '');
@@ -62,6 +71,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, productSlug?: s
 
   return {
     coreUrl,
+    coreInternalUrl: internal,
     clientId,
     clientSecret,
     productUrl,

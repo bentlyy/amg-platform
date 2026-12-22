@@ -27,7 +27,10 @@ export function buildLoginUrl(
     redirect_uri: redirectUriFor(config),
     response_type: 'code',
   };
-  if (returnTo && isSafeReturnTo(returnTo)) params.return_to = returnTo;
+  if (returnTo && isSafeReturnTo(returnTo)) {
+    params.return_to = returnTo;
+    params.return_url = new URL(returnTo, config.productUrl).toString();
+  }
   if (state) params.state = state;
   // OJO: la ruta es /api/sso/authorize (el router está montado en /api/sso).
   // Con `/sso/authorize` el Core responde 404 y el usuario queda trabado.

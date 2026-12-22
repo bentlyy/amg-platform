@@ -33,7 +33,8 @@ export {
   type VerifyResult,
   type IntrospectionResponse,
 } from './identity.js';
-export { mountAmgAuth, identity, requireRole, type MountOptions } from './middleware.js';
+export { mountAmgAuth, identity, requireRole, issueOAuthState, type MountOptions } from './middleware.js';
 export { buildLoginUrl, redirectUriFor, isSafeReturnTo, describeReason } from './login.js';
 export { appendQuery, escapeHtml, errorPage } from './page.js';
+export { verifyControlCenterRequest } from './control-center-metrics.js';
 export { decodeIdentityCookie, encodeIdentityCookie, type LocalSession } from './session.js';

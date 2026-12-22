@@ -6,10 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:seo": "node scripts/check-seo.mjs"
   },
   "dependencies": {
-    "@bentlyy/auth-client": "0.1.0",
+    "@bentlyy/auth-client": "0.1.4",
     "framer-motion": "^12.6.0",
     "jose": "^5.9.6",
     "lucide-react": "^0.483.0",
