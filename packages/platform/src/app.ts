@@ -82,7 +82,23 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
 
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        reportOnly: true,
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'self'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          manifestSrc: ["'self'"],
+        },
+      },
       crossOriginEmbedderPolicy: false,
       // El SSO redirige entre el Core y los subdominios: sin esto el navegador
       // bloquea la respuesta por CORS en el canje del código.

@@ -58,6 +58,19 @@ async function crearDueño(email: string, slug: string, productos: string[] = []
   return registro;
 }
 
+describe('cabeceras de seguridad', () => {
+  it('entrega la política CSP en modo reporte en las respuestas del Core', async () => {
+    const res = await request(app).get('/health').expect(200);
+    const csp = res.headers['content-security-policy-report-only'] as string | undefined;
+    expect(csp, 'falta Content-Security-Policy-Report-Only').toBeTruthy();
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain('https://fonts.googleapis.com');
+    expect(csp).toContain('https://fonts.gstatic.com');
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.headers['content-security-policy']).toBeUndefined();
+  });
+});
+
 describe('health y meta', () => {
   it('/health responde ok sin detallar fallos', async () => {
     const res = await request(app).get('/health').expect(200);

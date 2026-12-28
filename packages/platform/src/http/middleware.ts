@@ -24,7 +24,8 @@ export function sessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: platformConfig.isProd,
+    // El hub demo también publica Core por HTTPS detrás del túnel.
+    secure: platformConfig.isProd || /^https:\/\//i.test(platformConfig.coreUrl),
     path: '/',
     // Sin `domain`: cookie host-only. Si se compartiera con `.amgdeveloper.cl`,
     // cualquier subdominio comprometido podría plantar una cookie para todos.
