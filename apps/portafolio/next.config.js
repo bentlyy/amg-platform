@@ -1,5 +1,13 @@
 const path = require('node:path')
 
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
@@ -9,6 +17,10 @@ const nextConfig = {
     // Do not cache private responses or let crawlers index access / API flows.
     // No changes to cookies, redirects, credentials or access guards.
     return [
+      {
+        source: '/:path*',
+        headers: securityHeaders,
+      },
       ...['/hub/:path*', '/auth/:path*', '/api/:path*'].map(source => ({
         source,
         headers: [
