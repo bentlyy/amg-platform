@@ -1,0 +1,21 @@
+{
+  "name": "@amg/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "seed": "tsx src/seed-dev.ts",
+    "seed:prod": "tsx src/seed-prod.ts"
+  },
+  "dependencies": {
+    "@amg/platform": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,53 @@
+/* Shared AMG editorial typography and functional iconography. */
+:root{--amg-font:Manrope,Arial,sans-serif}
+body,body.amg-architectural,button,input,textarea,select,[class*="font-"]{font-family:var(--amg-font)!important}
+.amg-ui-icon{display:inline-block;width:18px;height:18px;flex:none;vertical-align:middle;background:currentColor;mask:var(--amg-icon) center/contain no-repeat;-webkit-mask:var(--amg-icon) center/contain no-repeat}
+.detail-close .amg-ui-icon{width:22px;height:22px}
+#servicios .service-meta,.detail-meta .service-meta{display:flex;align-items:center;justify-content:flex-start;margin-bottom:22px;min-height:20px;letter-spacing:.08em}
+#servicios .service-title{font-size:clamp(23px,1.8vw,30px);font-weight:600;line-height:1.2;letter-spacing:-.035em;margin-bottom:12px;overflow-wrap:normal}
+#servicios .service-copy>p{font-size:15px;line-height:1.65;overflow-wrap:normal}
+#servicios .service-copy{flex:1;display:flex;flex-direction:column}
+#servicios .service-toggle{margin-top:auto;padding-top:22px}
+#servicios .amg-service-card{min-height:300px;display:flex;flex-direction:column}
+/* Approved artwork: pre-cropped transparent assets, no oversized hidden image. */
+#servicios .amg-service-card{overflow:hidden;isolation:isolate;min-height:336px;padding:clamp(24px,2.35vw,32px);padding-top:clamp(36px,4.2vw,68px);height:auto;--art-visible:29%}
+#servicios .service-copy{width:68%;max-width:68%;flex:1;z-index:1}
+#servicios .service-title{font-size:clamp(20px,1.42vw,24px);line-height:1.25}
+#servicios .service-copy>p{font-size:15px;line-height:1.5}
+#servicios .service-toggle{margin-top:auto;padding-top:18px}
+#servicios .service-ink{left:auto;right:0;top:0;bottom:0;width:var(--art-visible);height:100%;aspect-ratio:auto;transform:none;background-size:100% 100%;background-position:right bottom;transition:none}
+#servicios .amg-service-card:nth-child(3),#servicios .amg-service-card:nth-child(4){--art-visible:31%}
+#servicios .amg-service-card:nth-child(6){--art-visible:32%}
+#service-dialog .detail-art{background-position:right bottom;background-size:contain}
+.v8-list li{display:list-item;list-style:disc;margin-left:1em;padding-left:.2em}
+@media(max-width:480px){#servicios .amg-service-card{min-height:260px;padding:24px;padding-top:36px;--art-visible:25%}#servicios .service-title{font-size:20px}#servicios .service-copy{width:68%;max-width:68%}#servicios .amg-service-card:nth-child(n){--art-visible:25%}}
+
+/* Reference composition: render the entire pre-cropped asset, never cover/zoom. */
+#servicios .amg-service-card .service-ink{position:absolute!important;inset:0 0 0 auto!important;width:var(--reference-width,30%)!important;height:100%!important;background:none!important;transform:none!important;overflow:visible!important;display:block!important;filter:none!important}
+#servicios .service-ink img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:fill!important;object-position:right center!important;transform:none!important;filter:none!important;opacity:1!important}
+#servicios .amg-service-card:nth-of-type(1){--reference-width:29.5%}
+#servicios .amg-service-card:nth-of-type(2){--reference-width:31%}
+#servicios .amg-service-card:nth-of-type(3){--reference-width:35%}
+#servicios .amg-service-card:nth-of-type(4){--reference-width:33%}
+#servicios .amg-service-card:nth-of-type(5){--reference-width:29.5%}
+#servicios .amg-service-card:nth-of-type(6){--reference-width:39%}
+#servicios .service-copy{width:64%;max-width:64%}
+@media(max-width:480px){#servicios .amg-service-card:nth-of-type(n){--reference-width:25%}#servicios .service-copy{width:72%;max-width:72%}}
+
+/* Approved lower-right composition: translate the existing artwork without
+   resampling, changing its dimensions, or affecting the card layout. */
+#servicios .amg-service-card .service-ink{
+  transform:translateY(var(--art-drop, 30%))!important;
+  pointer-events:none;
+}
+#servicios .amg-service-card:nth-of-type(1){--art-drop:26%}
+#servicios .amg-service-card:nth-of-type(2){--art-drop:46%}
+#servicios .amg-service-card:nth-of-type(3){--art-drop:37%}
+#servicios .amg-service-card:nth-of-type(4){--art-drop:34%}
+#servicios .amg-service-card:nth-of-type(5){--art-drop:25%}
+#servicios .amg-service-card:nth-of-type(6){--art-drop:42%}
+
+/* Crawlable service links retain the existing card typography. */
+.amg-service-title-link{color:inherit;text-decoration:none}
+.amg-service-title-link:hover,.amg-service-title-link:focus-visible,.amg-seo-link:hover{text-decoration:underline;text-underline-offset:4px}
+.amg-seo-link{font-size:13px;color:inherit;text-underline-offset:4px;margin-top:8px}

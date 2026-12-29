@@ -1,4 +1,4 @@
-﻿import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -25,6 +25,10 @@ export function openControlCenterDb(path) {
       acknowledged_at TEXT, acknowledged_by TEXT, acknowledgement_note TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_integration_incidents_key_open ON integration_incidents(integration_key, closed_at, opened_at DESC);
+    CREATE TABLE IF NOT EXISTS product_alert_ack (
+      actor_user_id TEXT NOT NULL, installation_key TEXT NOT NULL, alert_key TEXT NOT NULL, acknowledged_at TEXT NOT NULL,
+      PRIMARY KEY(actor_user_id,installation_key,alert_key)
+    );
     CREATE TABLE IF NOT EXISTS command_audit (
       id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, actor_user_id TEXT,
       actor_name TEXT, action TEXT NOT NULL, target TEXT, status TEXT NOT NULL, detail_json TEXT
@@ -101,9 +105,12 @@ export function listIntegrationStates(db) {
   return db.prepare(`SELECT * FROM integration_state ORDER BY slug, installation_id`).all();
 }
 export function getLatestSnapshot(db, integrationKey) {
-  return db.prepare(`SELECT * FROM metric_snapshots WHERE integration_key=? ORDER BY captured_at DESC LIMIT 1`).get(integrationKey);
+  return db.prepare(`SELECT * FROM metric_snapshots WHERE integration_key=? ORDER BY captured_at DESC, id DESC LIMIT 1`).get(integrationKey);
 }
 
+export function getLatestValidSnapshot(db, integrationKey) {
+  return db.prepare(`SELECT * FROM metric_snapshots WHERE integration_key=? AND summary_json IS NOT NULL ORDER BY captured_at DESC, id DESC LIMIT 1`).get(integrationKey);
+}
 export function getSnapshotSeries(db, integrationKey, limit = 30) {
   return db.prepare(`SELECT captured_at,status,latency_ms,summary_json,runtime_json FROM metric_snapshots WHERE integration_key=? ORDER BY captured_at DESC LIMIT ?`).all(integrationKey, limit).reverse();
 }

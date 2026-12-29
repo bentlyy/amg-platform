@@ -1,6 +1,6 @@
-﻿import { createCollectorRunner } from './runner.mjs';
+import { createCollectorRunner } from './runner.mjs';
 import { probeIntegration, emptyRuntime } from './probe.mjs';
-import { openControlCenterDb, upsertIntegrationState, insertSnapshot, listIntegrationStates, getLatestSnapshot, getSnapshotSeries, recordCommandAudit, listCommandAudit, recordIncidentTransition, listIncidents, pruneOldData, upsertOrgUsageRollup, listOrgUsageRollups, recordMetricObservation, getMetricCoverage, collectorStats, listCollectorRuns, listCollectorJobs, listCollectorGaps } from '../db/store.mjs';
+import { openControlCenterDb, upsertIntegrationState, insertSnapshot, listIntegrationStates, getLatestSnapshot, getLatestValidSnapshot, getSnapshotSeries, recordCommandAudit, listCommandAudit, recordIncidentTransition, listIncidents, pruneOldData, upsertOrgUsageRollup, listOrgUsageRollups, recordMetricObservation, getMetricCoverage, collectorStats, listCollectorRuns, listCollectorJobs, listCollectorGaps } from '../db/store.mjs';
 import { integrationKey, resolveSecret } from '../integrations.mjs';
 
 export function createControlCenterStore({
@@ -10,7 +10,7 @@ export function createControlCenterStore({
   const db = openControlCenterDb(dbPath);
   const resolve = slug => {
     const list = typeof integrations === 'function' ? integrations() : integrations;
-    return list.find(x => x.slug === slug) || null;
+    return list.find(x => x.slug === slug && x.enabled !== false) || null;
   };
   const freshness = checkedAt => {
     if (!checkedAt) return 'not_measured';
@@ -21,7 +21,7 @@ export function createControlCenterStore({
   function persist(integration, result, meta = {}) {
     const key = integrationKey(integration);
     const now = result.checkedAt || new Date().toISOString();
-    const runtimeJson = JSON.stringify({ version: result.version || 1, summaryError: result.summaryError || null, v2: result.v2 || null, organizations: result.organizations || null, usage: result.usage || null, sections: result.sections || null });
+    const runtimeJson = JSON.stringify({ version: result.version || 1, summaryError: result.summaryError || null, v2: result.v2 || null, organizations: result.organizations || null, usage: result.usage || null, sections: result.sections || null, organizationPage: result.organizationPage || null });
     upsertIntegrationState(db, {
       integration_key: key, slug: integration.slug, installation_id: integration.installationId,
       environment: integration.environment || null, adapter_kind: integration.adapterKind || null,
@@ -33,7 +33,7 @@ export function createControlCenterStore({
       last_runtime_json: runtimeJson,
     });
     const latest = getLatestSnapshot(db, key);
-    const duplicate = latest && now && (Date.parse(now) === Date.parse(latest.captured_at) || (Date.now() - Date.parse(latest.captured_at) < dedupeMs));
+    const duplicate = latest && latest.status === result.state && Boolean(latest.summary_json) === Boolean(result.summary) && now && (Date.parse(now) === Date.parse(latest.captured_at) || (Date.now() - Date.parse(latest.captured_at) < dedupeMs));
     if (!duplicate) {
       insertSnapshot(db, {
         integration_key: key, slug: integration.slug, installation_id: integration.installationId,
@@ -43,7 +43,7 @@ export function createControlCenterStore({
     }
     try { recordIncidentTransition(db, { integration_key: key, at: now, state: result.state, message: result.summaryError || result.state }); } catch {}
     try {
-      const orgs = Array.isArray(result.organizations?.items) ? result.organizations.items : [];
+      const orgs = Array.isArray(result.organizations) ? result.organizations : [];
       for (const o of orgs.slice(0, 200)) {
         const localOrgId = String(o?.localOrgId || o?.id || o?.organizationId || '');
         if (!localOrgId) continue;
@@ -78,16 +78,20 @@ export function createControlCenterStore({
   function getRuntime(slug) {
     const i = resolve(slug);
     if (!i) return emptyRuntime('not_configured');
-    const row = getLatestSnapshot(db, integrationKey(i));
+    const key = integrationKey(i);
+    const row = getLatestSnapshot(db, key);
     if (!row) return { ...emptyRuntime(i.origin ? 'not_measured' : 'not_configured'), freshness: freshness(null) };
-    let summary = null; try { summary = row.summary_json ? JSON.parse(row.summary_json) : null; } catch {}
+    const dataRow = row.summary_json ? row : getLatestValidSnapshot(db, key);
+    const summary = safeJson(dataRow?.summary_json);
+    const dataMeta = safeJson(dataRow?.runtime_json) || {};
     let runtimeMeta = {}; try { runtimeMeta = row.runtime_json ? JSON.parse(row.runtime_json) : {}; } catch {}
     return {
       state: row.status, checkedAt: row.captured_at, latencyMs: row.latency_ms, summary,
-      summaryError: runtimeMeta.summaryError || null, refreshing: false, version: runtimeMeta.version || 1,
-      v2: runtimeMeta.v2 || null, organizations: runtimeMeta.organizations || null, usage: runtimeMeta.usage || null,
-      sections: runtimeMeta.sections || runtimeMeta.v2?.sections || null,
-      freshness: freshness(row.captured_at),
+      summaryError: runtimeMeta.summaryError || null, refreshing: false, version: dataMeta.version || 1,
+      v2: dataMeta.v2 || null, organizations: Array.isArray(dataMeta.organizations) ? dataMeta.organizations : null, organizationPage: dataMeta.organizationPage || null, usage: dataMeta.usage || null,
+      sections: dataMeta.sections || null,
+      dataCheckedAt: dataRow?.captured_at || null,
+      freshness: dataRow && (!row.summary_json || freshness(dataRow.captured_at) === 'stale') ? 'stale' : freshness(row.captured_at),
     };
   }
   function getStates() {

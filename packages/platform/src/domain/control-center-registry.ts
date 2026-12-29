@@ -16,7 +16,7 @@ export function controlCenterIntegrations(env: NodeJS.ProcessEnv = process.env):
     const mtimeMs = statSync(path).mtimeMs;
     const hit = cache.get(path);
     if (hit && hit.mtimeMs === mtimeMs) return hit.entries;
-    const raw: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    const raw: unknown = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/,''));
     const entries = parseIntegrationManifest(raw)?.integrations ?? [];
     cache.set(path, {mtimeMs, entries});
     return entries;

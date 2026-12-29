@@ -1,13 +1,15 @@
-﻿import express from 'express';
+import express from 'express';
 import { loadConfig, mountAmgAuth } from '@bentlyy/auth-client';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { renderDashboard, renderEntry, renderError, renderReactShell, renderSystem } from './view.mjs';
+import { renderDashboard, renderEntry, renderError, renderReactShell, renderSystem, renderManagement, renderOnboardingReview, renderProductReport } from './view.mjs';
 import { loadIntegrations, integrationKey } from './integrations.mjs';
 import { createControlCenterStore } from './collector/store.mjs';
 import { CommandError, createCommandService } from './actions/commands.mjs';
+import { reportCatalog, reportParams, readProductReport, alertFingerprint } from './actions/reports.mjs';
+import { allowedManagement, managementScopes, localManagement, managementRequest, dispatchLocalManagement, readLocalManagementPage, managementSecret, readOnboardingReview } from './actions/management.mjs';
 
 const assets = fileURLToPath(new URL('../public/', import.meta.url));
 const uiDir = fileURLToPath(new URL('../public/ui/', import.meta.url));
@@ -30,7 +32,7 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
   const integrations = loadIntegrations(env);
   const dbPath = env.CONTROL_CENTER_DB_PATH || resolve(process.cwd(), 'data/control-center.sqlite');
   const store = createControlCenterStore({
-    dbPath, integrations, secret: env.AMG_CONTROL_CENTER_METRICS_SECRET || '', fetcher,
+    dbPath, integrations, env, secret: env.AMG_CONTROL_CENTER_METRICS_SECRET || '', fetcher,
     intervalMs: Number(env.CONTROL_CENTER_POLL_MS || 60000),
     concurrency: Number(env.CONTROL_CENTER_CONCURRENCY || 4),
     staleAfterMs: Number(env.CONTROL_CENTER_STALE_MS || 180000),
@@ -59,8 +61,8 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
   app.get('/robots.txt',(_req,res)=>res.type('text').send('User-agent: *\nDisallow: /\n'));
   app.use('/assets',express.static(assets,{index:false,dotfiles:'deny'}));
   app.use('/ui',express.static(uiDir,{index:false,dotfiles:'deny'}));
-  app.use(express.urlencoded({extended:false,limit:'4kb'}));
-  app.use(express.json({limit:'4kb'}));
+  app.use(express.urlencoded({extended:false,limit:'24kb'}));
+  app.use(express.json({limit:'24kb'}));
   app.get('/',(req,res)=>{
     if(cookie(req,config.sessionCookie)) return res.redirect(302,'/dashboard');
     res.type('html').send(renderEntry(config.coreUrl));
@@ -75,10 +77,10 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     next();
   });
 
-  async function core(req,path,method='GET') {
+  async function core(req,path,method='GET',body) {
     const token=cookie(req,config.sessionCookie);
     const response=await fetcher(internalCore+'/api/control-center'+path,{
-      method,headers:{authorization:'Bearer '+token,accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'
+      method,headers:{authorization:'Bearer '+token,accept:'application/json',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(8000),redirect:'error'
     });
     if(!response.ok) { const err=new Error('Solicitud no disponible'); err.status=response.status; throw err; }
     return response.json();
@@ -127,20 +129,21 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     let linkedOrgs = 0, unlinkedOrgs = 0;
     for (const p of data.products) {
       for (const row of dedupeOrganizations(p.runtime?.organizations || [])) {
-        const key = orgKey(row);
+        const key = orgKey(row, p.runtime?.v2?.installationId || p.slug);
         if (!key || seenOrgs.has(key)) continue;
         seenOrgs.add(key);
         if (String(row?.coreOrgId || '').trim()) linkedOrgs++; else unlinkedOrgs++;
       }
     }
-    data.linkage = { linked: linkedOrgs, unlinked: unlinkedOrgs, unique: linkedOrgs + unlinkedOrgs, source: 'runtime' };
+    const observed = data.products.some(p=>Array.isArray(p.runtime?.organizations));
+    data.linkage = { linked: observed?linkedOrgs:null, unlinked: observed?unlinkedOrgs:null, unique: observed?linkedOrgs + unlinkedOrgs:null, source: observed?'muestra de snapshots':'sin medición' };
     data.registry = registry;
     const states = store.getStates();
     const byKey = new Map(states.map(s=>[s.integration_key,s]));
     data.integrations = integrations.map(i=>byKey.get(integrationKey(i)) || ({integration_key:integrationKey(i),slug:i.slug,installation_id:i.installationId,environment:i.environment||null,last_checked_at:null,last_status:i.origin?'not_measured':'not_configured',last_error:null,last_latency_ms:null,origin:i.origin||null}));
     data.commandAudit = store.audits(30);
     data.incidents = store.incidents(30);
-    data.collector = {dbPath, pollMs:Number(env.CONTROL_CENTER_POLL_MS||60000), stats:store.stats(), runs:store.runs(10), gaps:store.gaps(5)};
+    data.collector = {pollMs:Number(env.CONTROL_CENTER_POLL_MS||60000), stats:store.stats(), runs:store.runs(10), gaps:store.gaps(5)};
     return {data,view};
   }
   function dedupeBy(items, keyFn) {
@@ -155,11 +158,11 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     }
     return out;
   }
-  function orgKey(row) {
+  function orgKey(row, scope = 'local') {
     const core = String(row?.coreOrgId || row?.core_org_id || '').trim();
     if (core) return `core:${core}`;
     const local = String(row?.localOrgId || row?.local_org_id || row?.id || row?.organizationId || '').trim();
-    return local ? `local:${local}` : '';
+    return local ? `local:${scope}:${local}` : '';
   }
   function dedupeOrganizations(items) {
     return dedupeBy(items, orgKey);
@@ -192,15 +195,8 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
       seen.add(key);
       if (core) linked++; else if (local) unlinked++;
     }
-    if (!rows.length) {
-      for (const row of Array.isArray(rollups) ? rollups : []) {
-        const local = String(row?.local_org_id || '').trim();
-        if (!local || seen.has(`local:${local}`)) continue;
-        seen.add(`local:${local}`);
-        unlinked++;
-      }
-    }
-    return { linked, unlinked, unique: linked + unlinked, source: rows.length ? 'runtime' : 'rollups' };
+    const measured=Array.isArray(product?.runtime?.organizations);
+    return {linked:measured?linked:null,unlinked:measured?unlinked:null,unique:measured?linked+unlinked:null,source:measured?'muestra de snapshots':'sin medición'};
   }
   async function systemData(req,slug){
     const parts=systemPayload(req,slug);
@@ -262,6 +258,125 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     res.status(200).type('html').send(renderSystem({product,states,series,rollups,coverage,actions,actionState,idempotencyKey,operator,generatedAt,mode,...uiAuth(req)}));
   });
 
+  app.get(['/management/vitaria-onboarding/review/:target','/management/vitaria-onboarding/review/:target/documents/:documentId'],async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    const {target,documentId}=req.params;
+    try{
+      // Same online, audience-bound operator check as the rest of the center.
+      await core(req,'/overview?section=overview&limit=1');
+      const integration=integrations.find(i=>i.slug==='vitaria');
+      const result=await readOnboardingReview({target,documentId,actorUserId:req.amg.userId,integration,env,fetcher});
+      store.audit({actorUserId:req.amg.userId,actorName:req.amg.name,action:documentId?'onboarding.document.download':'onboarding.review',target:target+(documentId?':'+documentId:''),status:'ok'});
+      if(documentId){res.set('Content-Disposition','attachment; filename="solicitud-'+target+'-documento-'+documentId+'.'+result.extension+'"');res.set('X-Content-Type-Options','nosniff');return res.type('application/octet-stream').send(result.buffer);}
+      return res.type('html').send(renderOnboardingReview(result));
+    }catch(err){return failure(res,err);}
+  });
+  app.post('/reports/vitaria/alerts/ack',async(req,res)=>{
+    if(req.get('origin')!==appOrigin||!equal(req.body?.csrf,csrfToken(cookie(req,config.sessionCookie),config.clientSecret)))return res.status(403).type('html').send(renderError('Solicitud no autorizada','Recarga el panel.'));
+    try{
+      await core(req,'/overview?section=overview&limit=1');
+      const integration=integrations.find(i=>i.slug==='vitaria');
+      const cursor=/^\d{1,7}$/.test(String(req.body?.cursor||''))?Number(req.body.cursor):0;
+      const params=reportParams('vitaria','alerts',{cursor});
+      const report=await readProductReport({slug:'vitaria',report:'alerts',params,integration,env,actorUserId:req.amg.userId,fetcher});
+      const keys=report.blocks.flatMap(b=>b.rows).map(alertFingerprint);
+      const wanted=req.body?.alertKey==='all'?keys:keys.filter(k=>k===req.body?.alertKey);
+      if(!wanted.length)return res.redirect(303,'/reports/vitaria/alerts?result=conflict');
+      const key=integrationKey(integration)+'::'+integration.environment,now=new Date().toISOString();
+      const stmt=store.db.prepare('INSERT OR IGNORE INTO product_alert_ack(actor_user_id,installation_key,alert_key,acknowledged_at) VALUES(?,?,?,?)');
+      for(const k of wanted)stmt.run(req.amg.userId,key,k,now);
+      store.audit({actorUserId:req.amg.userId,actorName:req.amg.name,action:'product.alert.acknowledge',target:'vitaria',status:'ok',detail:{count:wanted.length}});
+      return res.redirect(303,'/reports/vitaria/alerts?cursor='+cursor+'&result=ok');
+    }catch(err){return failure(res,err);}
+  });
+  app.get('/reports/:slug/:report',async(req,res)=>{
+    const {slug,report}=req.params;
+    if(!Object.hasOwn(reportCatalog,slug)||!Object.hasOwn(reportCatalog[slug],report))return res.status(404).type('html').send(renderError('Informe no disponible','Informe no registrado.'));
+    try{
+      await core(req,'/overview?section=overview&limit=1');
+      const params=reportParams(slug,report,req.query);
+      const integration=integrations.find(i=>i.slug===slug);
+      let result=null,parent=null;
+      if(params){
+        result=await readProductReport({slug,report,params,integration,env,actorUserId:req.amg.userId,fetcher});
+        if(params.tenant&&['specialties','plans'].includes(report)){
+          const parentResult=await readProductReport({slug,report:'clinic-detail',params:reportParams(slug,'clinic-detail',{tenant:params.tenant}),integration,env,actorUserId:req.amg.userId,fetcher});
+          parent=parentResult.blocks[0]?.rows[0]||null;
+        }
+        if(report==='alerts'){
+          const key=integrationKey(integration)+'::'+integration.environment;
+          const find=store.db.prepare('SELECT acknowledged_at FROM product_alert_ack WHERE actor_user_id=? AND installation_key=? AND alert_key=?');
+          for(const row of result.blocks.flatMap(b=>b.rows)){row.alertKey=alertFingerprint(row);row.acknowledgedAt=find.get(req.amg.userId,key,row.alertKey)?.acknowledged_at||null;}
+        }
+        store.audit({actorUserId:req.amg.userId,actorName:req.amg.name,action:'product.report.read' ,target:slug+':'+report+(params.tenant?':'+params.tenant:''),status:'ok'});
+      }
+      const statusNotice={ok:'Operación confirmada.',conflict:'El estado cambió o la acción no está permitida. Revisa el registro.',denied:'No se autorizó la operación. Revisa campos, contraseña y confirmación.',unavailable:'No se confirmó el resultado. Consulta el estado antes de repetir.'};
+      res.type('html').send(renderProductReport({slug,report,catalog:reportCatalog[slug],params:params||{},result,parent,query:req.query,...uiAuth(req),notice:statusNotice[req.query.result]||''}));
+    }catch(err){failure(res,err);}
+  });
+
+  app.get('/management/:scope',(req,res,next)=>{
+    if(!Object.hasOwn(managementScopes,req.params.scope))return res.status(404).type('html').send(renderError('Gestión no disponible','Sección no registrada.'));
+    if(localManagement[req.params.scope]?.report)return res.redirect(302,'/reports/vitaria/'+localManagement[req.params.scope].report);
+    next();
+  },async(req,res)=>{
+    try{
+      const scope=req.params.scope, local=Boolean(localManagement[scope]);
+      const integration=integrations.find(i=>i.slug===(localManagement[scope]?.slug||scope));
+      const runtime=local?store.getRuntime(localManagement[scope]?.slug||scope):null;
+      let rows=[], page=null, products=[], live=false;
+      const cursor=/^\d{1,9}$/.test(String(req.query.cursor||''))?String(req.query.cursor):'0';
+      if(local){
+        await core(req,'/overview?section=overview&limit=1');
+        try {const result=await readLocalManagementPage({scope,integration,env,cursor,fetcher});rows=result.rows;page=result.page;live=true;}catch{
+          if(scope==='vitaria-onboarding'){const block=runtime?.sections?.find(s=>s.sectionId==='onboarding')?.blocks?.find(b=>b.id==='onboarding-queue');rows=Array.isArray(block?.rows)?block.rows:[];}
+          else rows=Array.isArray(runtime?.organizations)?runtime.organizations:[];
+        }
+      }else{
+        const data=await core(req,'/overview?'+new URLSearchParams({section:scope,limit:'50',cursor}));
+        rows=Array.isArray(data[scope])?data[scope]:[];
+        page=data.pagination?.[scope]||null;
+      }
+      const action=String(req.query.action||''),target=String(req.query.target||'');
+      let selected=null;
+      const row=rows.find(r=>String(r.id??r.localOrgId)===target);
+      if(allowedManagement(scope,action)){
+        if((action==='product.organization.provision'&&scope==='vitaria')||(action==='organization.create'&&scope==='organizations'))selected={action,target:''};
+        else if(row)selected={action,target,row};
+      }
+      if(action==='subscription.grant'&&selected){const data=await core(req,'/overview?section=products&limit=200');products=data.products||[];}
+      const configured=!local||Boolean(live&&integration?.enabled&&integration.origin&&managementSecret(localManagement[scope]?.slug||scope,env).length>=32);
+      if(!configured)selected=null;
+      if(selected&&selected.action.endsWith('.status')&&!['active','suspended','inactive'].includes(row?.status))selected=null;
+      res.type('html').send(renderManagement({scope,scopes:managementScopes,rows,page,selected,products,local,configured,freshness:live?'consulta actual':runtime?.freshness,...uiAuth(req),notice:req.query.result==='ok'?'Operación confirmada. Los snapshots se actualizarán en la próxima recolección.':req.query.result==='conflict'?'El estado cambió o la operación está protegida. Actualiza el panel.':req.query.result==='denied'?'No se pudo autorizar la operación. Revisa la contraseña, confirmación y permisos.':req.query.result==='unavailable'?'No se recibió confirmación. Verifica el estado real antes de repetir.':''}));
+    }catch(err){failure(res,err);}
+  });
+  app.post('/management/:scope',async(req,res)=>{
+    const scope=req.params.scope;
+    if(!Object.hasOwn(managementScopes,scope)||req.get('origin')!==appOrigin||!equal(req.body?.csrf,csrfToken(cookie(req,config.sessionCookie),config.clientSecret)))return res.status(403).type('html').send(renderError('Solicitud no autorizada','Recarga el panel.'));
+    const redirect=result=>{
+      const report=localManagement[scope]?.report||(scope==='vitaria'&&req.body?.returnReport==='clinic-detail'?'clinic-detail':null);
+      const tenant=typeof req.body?.tenant==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(req.body.tenant)?req.body.tenant:'';
+      return res.redirect(303,report?'/reports/vitaria/'+report+'?'+new URLSearchParams({result,...(tenant?{tenant}:{})}):'/management/'+encodeURIComponent(scope)+'?result='+result);
+    };
+    const body=managementRequest(scope,req.body);
+    if(!body)return redirect('denied');
+    const isLocal=Boolean(localManagement[scope]);
+    const integration=integrations.find(i=>i.slug===(localManagement[scope]?.slug||scope));
+    if(isLocal&&(!integration?.enabled||!integration.origin||managementSecret(localManagement[scope]?.slug||scope,env).length<32))return redirect('unavailable');
+    const audit={actorUserId:req.amg?.userId,actorName:req.amg?.name,action:body.action,target:scope+':'+body.target};
+    try{
+      const approval=await core(req,'/management','POST',body);
+      if(isLocal)await dispatchLocalManagement({approval,scope,actorUserId:req.amg.userId,integration,env,fetcher});
+      else if(approval?.ok!==true||approval?.target!==body.target||approval?.operation!==body.action)throw new Error('Confirmación inválida.');
+      store.audit({...audit,status:'ok'});
+      return redirect('ok');
+    }catch(err){
+      store.audit({...audit,status:'error',detail:{status:err?.status||null}});
+      return redirect(err?.status===409?'conflict':[400,401,403,404,429].includes(err?.status)?'denied':'unavailable');
+    }
+  });
+
   app.post('/api/control-center/v2/actions/:actionId',async(req,res)=>{
     const validRequest = req.get('origin') === appOrigin &&
       equal(req.body?.csrf, csrfToken(cookie(req,config.sessionCookie),config.clientSecret));
@@ -316,15 +431,14 @@ export function createControlCenter(env=process.env, fetcher=fetch) {
     return store.collector;
   };
   app.stopCollector = () => { try { store.collector.stop(); } catch {} try { if (app._controlCenterPruneTimer) clearInterval(app._controlCenterPruneTimer); } catch {} };
-  app.stopCollector = () => { try { store.collector.stop(); } catch {} };
-  return app;
+    return app;
 }
 
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const port=Number(process.env.PORT||3110);
   const app = createControlCenter();
   app.startCollector();
-  app.listen(port,'127.0.0.1',()=>console.log('AMG Control Center escuchando en '+port));
+  app.listen(port,process.env.HOST || '127.0.0.1',()=>console.log('AMG Control Center escuchando en '+port));
 }
 
 

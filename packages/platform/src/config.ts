@@ -109,7 +109,8 @@ export const platformConfig = {
    * Solo abre ACCESO. No crea filas en `subscriptions` ni en `payments`: el
    * historial de cobros sigue limpio y una demo no se confunde con un cliente.
    */
-  demoMode: process.env.DEMO_MODE === 'true',
+  // Campo histórico de compatibilidad. Ningún entorno permite acceso sin suscripción.
+  demoMode: false,
 
   /**
    * URL de cada demo. `{slug}` se reemplaza por el slug del producto. Se usa

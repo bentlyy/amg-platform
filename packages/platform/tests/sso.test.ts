@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { AppError } from '../src/shared/http.js';
 import { register } from '../src/auth/service.js';
 import { getCoreDb } from '../src/db/init.js';
-import { verifySessionToken, type VerifiedSession } from '../src/domain/sessions.js';
+import { verifySessionToken, revokeSession, type VerifiedSession } from '../src/domain/sessions.js';
 import { authorize, exchangeCode, introspectToken, safeReturnUrl, appendQuery } from '../src/sso/service.js';
 import { ensureSsoClient, findSsoClient, rotateSsoClientSecret } from '../src/sso/registry.js';
 import { verifyProductToken } from '../src/sso/tokens.js';
@@ -262,6 +262,18 @@ describe('introspección', () => {
     expect(info.active).toBe(true);
     expect(info.user_id).toBe(org.user.id);
     expect(info.organization_id).toBe(org.organization.id);
+  });
+
+  it('la revocación de la sesión central invalida el token del producto', async () => {
+    const org = await orgConSuscripcion('introspeccion-logout');
+    const cliente = ensureSsoClient(PRODUCTO, { redirectUris: [REDIRECT] });
+    const code = codeDe(authorize({ clientId: PRODUCTO, redirectUri: REDIRECT, session: org.session }));
+    const token = exchangeCode({ code, clientId: PRODUCTO, clientSecret: cliente.secret, redirectUri: REDIRECT });
+    expect(introspectToken(token.access_token, PRODUCTO, cliente.secret).active).toBe(true);
+    revokeSession(org.session.sessionId);
+    expect(introspectToken(token.access_token, PRODUCTO, cliente.secret)).toMatchObject({
+      active: false, reason: 'sesion-central-inactiva',
+    });
   });
 
   it('marca inactivo si la suscripción se canceló', async () => {

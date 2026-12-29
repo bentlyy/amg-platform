@@ -86,7 +86,7 @@ test('collector limita concurrencia, registra corrida y evita solapamiento por l
   const runner = createCollectorRunner({ db, integrations: list, secret, fetcher, concurrency: 2, rand: () => 0.5, onEvent: e => events.push(e) });
   const result = await runner.tick();
   assert.equal(maxActive, 2);
-  assert.equal(completed, list.length * 3);
+  assert.equal(completed, list.length * 4);
   assert.equal(result.ok, list.length);
   assert.equal(events.some(e => e.type === 'run'), true);
 

@@ -35,6 +35,21 @@ CREATE TABLE IF NOT EXISTS organizations (
   updated_at TEXT NOT NULL
 );
 
+-- Global administration is separate from organization membership.
+CREATE TABLE IF NOT EXISTS platform_admins (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  granted_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS platform_admin_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  scope_version INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_platform_admin_tokens_exp ON platform_admin_tokens(expires_at);
+
 CREATE TABLE IF NOT EXISTS memberships (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -260,11 +275,17 @@ function ensureColumn(sqlite: Database.Database, table: string, column: string, 
   }
 }
 
+function dropColumn(sqlite: Database.Database, table: string, column: string) {
+  const cols = sqlite.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (cols.some((c) => c.name === column)) sqlite.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
+}
+
 /**
  * Ensure de columnas para bases creadas en una version anterior de esta etapa.
  * Cada linea es idempotente: si la columna ya esta, no hace nada.
  */
 const MIGRATIONS: Array<[string, string, string]> = [
+  ['platform_admin_tokens', 'scope_version', 'INTEGER NOT NULL DEFAULT 0'],
   ['products', 'tagline', "TEXT DEFAULT ''"],
   ['products', 'app_url', 'TEXT'],
   ['products', 'sort_order', 'INTEGER NOT NULL DEFAULT 0'],
@@ -293,6 +314,8 @@ export function createCoreDb(path = platformConfig.dbPath): CoreDbHandle {
   sqlite.pragma('journal_mode = WAL');
   sqlite.pragma('foreign_keys = ON');
   for (const [table, column, ddl] of MIGRATIONS) ensureColumn(sqlite, table, column, ddl);
+  dropColumn(sqlite, 'sso_codes', 'admin_intent');
+  sqlite.exec('DROP TABLE IF EXISTS platform_admin_launches');
   sqlite.exec(DDL);
   const db = drizzle(sqlite, { schema });
   return { sqlite, db };

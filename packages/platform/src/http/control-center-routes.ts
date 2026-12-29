@@ -1,4 +1,6 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { executeManagement } from '../domain/control-center-management.js';
 import { getCoreDb } from '../db/index.js';
 import { AppError, asyncHandler } from '../shared/http.js';
 import { findSsoClient } from '../sso/registry.js';
@@ -97,7 +99,7 @@ controlCenterRouter.get('/overview',asyncHandler(async(req,res)=>{
     FROM users u WHERE (?='' OR u.name LIKE ?) ORDER BY u.created_at DESC LIMIT ? OFFSET ?`).all(p.pattern,p.pattern,p.limit,p.offset) : [];
   const userTotal = includes('users') ? (s.prepare(`SELECT count(*) total FROM users u WHERE (?='' OR u.name LIKE ?)`).get(p.pattern,p.pattern) as {total:number}).total : 0;
   const subWhere = `WHERE (?='' OR o.name LIKE ? OR p.name LIKE ?)`;
-  const subscriptions = includes('subscriptions') ? s.prepare(`SELECT x.id,o.name organization,p.name product,x.status,x.current_period_end,x.created_at,
+  const subscriptions = includes('subscriptions') ? s.prepare(`SELECT x.id,o.name organization,p.name product,x.status,x.provider,x.current_period_end,x.created_at,
     CASE WHEN o.slug=? THEN 'demo' WHEN o.slug LIKE 'amg-platform-ops-%' OR EXISTS(SELECT 1 FROM platform_admins a WHERE a.organization_id=o.id) THEN 'internal' ELSE 'customer' END kind
     FROM subscriptions x JOIN products p ON p.id=x.product_id JOIN organizations o ON o.id=x.organization_id ${subWhere}
     ORDER BY x.created_at DESC LIMIT ? OFFSET ?`).all(demo,p.pattern,p.pattern,p.pattern,p.limit,p.offset) : [];
@@ -155,4 +157,13 @@ controlCenterRouter.get('/registry',asyncHandler(async(req,res)=>{
     }),
   };
   res.json(assertContract<RegistryV2>('registry', payload));
+}));
+
+// Private BFF only: online audience-bound authorization, fresh password, bounded input,
+// rate limit and explicit transitions. Never return the password or accept a product token.
+const managementLimiter=rateLimit({windowMs:5*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false,message:{error:'Demasiados intentos de gestión.'}});
+controlCenterRouter.post('/management',managementLimiter,asyncHandler(async(req,res)=>{
+  const actor=operator(req.get('authorization'));
+  const result=await executeManagement(actor,req.body);
+  res.json(result);
 }));

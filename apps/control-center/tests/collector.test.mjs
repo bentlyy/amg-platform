@@ -69,3 +69,37 @@ test('store persists snapshot and returns runtime', async () => {
   store.close();
 });
 
+
+test('wrong installation/environment cannot be mixed with the configured product', async () => {
+  let fallback = false;
+  const fetcher = async url => {
+    if (url.includes('/v1/summary')) fallback = true;
+    const body = url.includes('/v2/summary')
+      ? {version:2,product:'demo',installationId:'demo-other',environment:'production',metrics:[{key:'total',value:9,unit:'count',period:'current'}],status:'ok'}
+      : {status:'ok'};
+    return new Response(JSON.stringify(body),{status:200});
+  };
+  const result=await probeIntegration({slug:'demo',origin:'https://demo.test',environment:'demo',installationId:'demo-default'},secret,fetcher);
+  assert.equal(fallback,false);
+  assert.equal(result.summary,null);
+  assert.equal(result.summaryError,'integration_mismatch');
+  assert.equal(result.state,'degraded');
+});
+test('snapshot retains the last valid measurement when the product is unavailable', async () => {
+  let down=false;
+  const fetcher=async url=>{
+    const body=url.includes('/summary')?{version:2,product:'demo',status:'ok',metrics:[{key:'total',value:5,unit:'count',period:'current'}],capabilities:['summary']}:{status:'ok'};
+    return new Response(JSON.stringify(down?{status:'down'}:body),{status:down?503:200});
+  };
+  const store=createControlCenterStore({dbPath:':memory:',integrations:[{slug:'demo',installationId:'demo-default',origin:'https://demo.test',capabilities:['summary']}],secret,fetcher});
+  try {
+    await store.collector.tick();
+    down=true; store.db.prepare('UPDATE collector_schedule SET next_at=?').run('2000-01-01T00:00:00Z');
+    await store.collector.tick();
+    const runtime=store.getRuntime('demo');
+    assert.equal(runtime.state,'down');
+    assert.equal(runtime.summary.total,5);
+    assert.equal(runtime.freshness,'stale');
+    assert.ok(runtime.dataCheckedAt);
+  } finally {store.close();}
+});

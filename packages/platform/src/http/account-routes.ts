@@ -47,9 +47,10 @@ type CatalogEntry = ReturnType<typeof organizationProductCatalog>[number];
 
 function withLocalAppUrl(entry: CatalogEntry) {
   const product = publicProduct(entry.product);
+  const url = platformConfig.localApps[product.slug] ?? product.app_url;
   return {
     ...product,
-    app_url: platformConfig.localApps[product.slug] ?? product.app_url,
+    app_url: url,
     access: entry.state,
   };
 }
@@ -90,8 +91,8 @@ accountRouter.get(
     const catalog = organizationProductCatalog(session.organizationId);
     return res.json({
       organization: session.organization,
-      active: catalog.filter((e) => e.contracted).map(withLocalAppUrl),
-      available: catalog.filter((e) => !e.contracted).map(withLocalAppUrl),
+      active: catalog.filter((e) => e.contracted).map(e=>withLocalAppUrl(e)),
+      available: catalog.filter((e) => !e.contracted).map(e=>withLocalAppUrl(e)),
     });
   }),
 );

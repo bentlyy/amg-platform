@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1.7
+FROM node:20-bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+COPY packages/platform/package.json ./packages/platform/package.json
+COPY packages/auth-client/package.json ./packages/auth-client/package.json
+COPY apps/core/package.json ./apps/core/package.json
+RUN --mount=type=cache,target=/root/.npm npm install --workspace @amg/platform --workspace @bentlyy/auth-client --workspace @amg/core --include-workspace-root
+
+COPY packages ./packages
+COPY apps/core ./apps/core
+COPY config ./config
+RUN npm run build -w @amg/platform -w @bentlyy/auth-client -w @amg/core
+
+EXPOSE 3000
+ENV SEED_MODE=prod
+CMD ["sh","-c","if [ \"$SEED_MODE\" = \"demo\" ]; then SEED_SCRIPT=seed-dev; elif [ \"$SEED_MODE\" = \"prod\" ] || [ -z \"$SEED_MODE\" ]; then SEED_SCRIPT=seed-prod; else SEED_SCRIPT=$SEED_MODE; fi; node apps/core/dist/${SEED_SCRIPT}.js && node apps/core/dist/index.js"]

@@ -8,7 +8,7 @@ import { CATALOG, seedCatalog } from '../src/seed.js';
 import { PAGINAS_SEO } from '../src/seo/paginas.js';
 
 let app: Express;
-const staticDir = fileURLToPath(new URL('../../../apps/landing/public', import.meta.url));
+const staticDir = fileURLToPath(new URL('../../../apps/core/public', import.meta.url));
 
 beforeAll(() => {
   seedCatalog();

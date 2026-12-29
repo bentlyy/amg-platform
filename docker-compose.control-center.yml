@@ -11,12 +11,57 @@ services:
     environment:
       NODE_ENV: ${AMG_CONTROL_CENTER_NODE_ENV:-production}
       PORT: "3110"
+      HOST: 0.0.0.0
+      CONTROL_CENTER_DB_PATH: /app/data/control-center/control-center.sqlite
+      CONTROL_CENTER_POLL_MS: ${CONTROL_CENTER_POLL_MS:-60000}
+      CONTROL_CENTER_CONCURRENCY: ${CONTROL_CENTER_CONCURRENCY:-4}
+      CONTROL_CENTER_STALE_MS: ${CONTROL_CENTER_STALE_MS:-180000}
+      CONTROL_CENTER_COVERAGE_WINDOW_MS: ${CONTROL_CENTER_COVERAGE_WINDOW_MS:-86400000}
+      CONTROL_CENTER_PRUNE_MS: ${CONTROL_CENTER_PRUNE_MS:-3600000}
+      CONTROL_CENTER_COLLECTOR_MODE: embedded
+      AMG_CONTROL_CENTER_METRICS_SECRET: ${AMG_CONTROL_CENTER_METRICS_SECRET:-}
+      CONTROL_CENTER_ENVIRONMENT: ${CONTROL_CENTER_ENVIRONMENT:-demo}
+      CONTROL_CENTER_ALLOW_HOST_HTTP: "1"
+      PRODUCT_PROBE_ORIGINS: ${PRODUCT_PROBE_ORIGINS:-vitaria=https://demo-vitaria.amgdeveloper.cl,taller=http://host.docker.internal:3002,agrobot=http://host.docker.internal:3052,citas=http://host.docker.internal:3100,espacios=http://host.docker.internal:3101,solicitudes=http://host.docker.internal:3102,inventario=http://host.docker.internal:3103,cotizaciones=http://host.docker.internal:3104,crm=http://host.docker.internal:3105,activos=http://host.docker.internal:3106,checklists=http://host.docker.internal:3107,pagos=http://host.docker.internal:3109}
+      AMG_CONTROL_CENTER_PRODUCTS: ${AMG_CONTROL_CENTER_PRODUCTS:-}
+      CONTROL_CENTER_MFA_MODE: ${CONTROL_CENTER_MFA_MODE:-off}
+      CONTROL_CENTER_MFA_SECRET: ${CONTROL_CENTER_MFA_SECRET:-}
       CORE_URL: ${AMG_CONTROL_CENTER_CORE_URL:-https://auth.amgdeveloper.cl}
       CORE_INTERNAL_URL: http://core:3000
       APP_URL: ${AMG_CONTROL_CENTER_APP_URL:-${AMG_CONTROL_CENTER_URL:?Configura AMG_CONTROL_CENTER_URL}}
       AMG_SESSION_COOKIE: ${AMG_CONTROL_CENTER_SESSION_COOKIE:-__Host-amg_cc}
       AMG_SSO_CLIENT_SECRET: ${AMG_CONTROL_CENTER_SECRET:?Configura AMG_CONTROL_CENTER_SECRET}
       AMG_SSO_INTROSPECT: "1"
+      CC_VITARIA_METRICS_SECRET: ${CC_VITARIA_METRICS_SECRET:-}
+      CC_VITARIA_MANAGEMENT_SECRET: ${CC_VITARIA_MANAGEMENT_SECRET:-}
+      CC_VITARIA_URL: ${CC_VITARIA_URL:-}
+      CC_TALLER_METRICS_SECRET: ${CC_TALLER_METRICS_SECRET:-}
+      CC_TALLER_MANAGEMENT_SECRET: ${CC_TALLER_MANAGEMENT_SECRET:-}
+      CC_TALLER_URL: ${CC_TALLER_URL:-}
+      CC_AGROBOT_METRICS_SECRET: ${CC_AGROBOT_METRICS_SECRET:-}
+      CC_AGROBOT_URL: ${CC_AGROBOT_URL:-}
+      CC_CITAS_METRICS_SECRET: ${CC_CITAS_METRICS_SECRET:-}
+      CC_CITAS_URL: ${CC_CITAS_URL:-}
+      CC_ESPACIOS_METRICS_SECRET: ${CC_ESPACIOS_METRICS_SECRET:-}
+      CC_ESPACIOS_URL: ${CC_ESPACIOS_URL:-}
+      CC_SOLICITUDES_METRICS_SECRET: ${CC_SOLICITUDES_METRICS_SECRET:-}
+      CC_SOLICITUDES_URL: ${CC_SOLICITUDES_URL:-}
+      CC_INVENTARIO_METRICS_SECRET: ${CC_INVENTARIO_METRICS_SECRET:-}
+      CC_INVENTARIO_URL: ${CC_INVENTARIO_URL:-}
+      CC_COTIZACIONES_METRICS_SECRET: ${CC_COTIZACIONES_METRICS_SECRET:-}
+      CC_COTIZACIONES_URL: ${CC_COTIZACIONES_URL:-}
+      CC_CRM_METRICS_SECRET: ${CC_CRM_METRICS_SECRET:-}
+      CC_CRM_URL: ${CC_CRM_URL:-}
+      CC_ACTIVOS_METRICS_SECRET: ${CC_ACTIVOS_METRICS_SECRET:-}
+      CC_ACTIVOS_URL: ${CC_ACTIVOS_URL:-}
+      CC_CHECKLISTS_METRICS_SECRET: ${CC_CHECKLISTS_METRICS_SECRET:-}
+      CC_CHECKLISTS_URL: ${CC_CHECKLISTS_URL:-}
+      CC_PAGOS_METRICS_SECRET: ${CC_PAGOS_METRICS_SECRET:-}
+      CC_PAGOS_URL: ${CC_PAGOS_URL:-}
+    volumes:
+      - amg_control_center_data:/app/data/control-center
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       core:
         condition: service_healthy
@@ -25,3 +70,6 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+volumes:
+  amg_control_center_data:

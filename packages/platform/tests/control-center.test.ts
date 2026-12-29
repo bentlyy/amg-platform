@@ -1,4 +1,4 @@
-﻿import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createHmac, randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -131,6 +131,19 @@ describe('Control Center',()=>{
     expect(products.body.products).toHaveLength(1);
     expect(products.body.products[0].slug).toBe('fixture13');
    } finally { delete process.env.CONTROL_CENTER_INTEGRATIONS_FILE; rmSync(dir,{recursive:true,force:true}); }
+  });
+  it('authorizes real central writes with fresh credentials; protects internal operators and handles stale state',async()=>{
+    const auth='Bearer '+centerToken;
+    const body={action:'organization.status',target:normal.organization.id,expected:'active',status:'suspended',reason:'Fixture verification',password:'Fixture-Password123!',confirm:'CONFIRMAR '+normal.organization.id};
+    const post=(data:unknown,header=auth)=>request(app).post('/api/control-center/management').set('Authorization',header).send(data);
+    expect((await post({...body,password:'wrong'})).status).toBe(403);
+    expect((await post({...body,target:admin.organization.id,confirm:'CONFIRMAR '+admin.organization.id})).status).toBe(409);
+    expect((await post(body)).status).toBe(200);
+    expect(getCoreDb().sqlite.prepare('SELECT status FROM organizations WHERE id=?').get(normal.organization.id)).toMatchObject({status:'suspended'});
+    expect((await post(body)).status).toBe(409);
+    expect((await post({...body,expected:'suspended',status:'active'})).status).toBe(200);
+    expect(getCoreDb().sqlite.prepare('SELECT status FROM organizations WHERE id=?').get(normal.organization.id)).toMatchObject({status:'active'});
+    expect((await post(body,'Bearer '+productToken)).status).toBe(403);
   });
   it('legacy v4 token loses privileged scope and revocation denies center and product',async()=>{
   getCoreDb().sqlite.prepare('UPDATE platform_admin_tokens SET scope_version=0 WHERE user_id=?').run(admin.user.id);

@@ -13,7 +13,6 @@
       "capabilities": [
         "summary",
         "organizations",
-        "usage",
         "sections",
         "actions"
       ],
@@ -21,7 +20,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -33,7 +32,7 @@
           "id": "collector.health.check",
           "capability": "summary",
           "label": "Verificar salud del producto",
-          "description": "Solicita una comprobaciÃ³n firmada de health sin modificar datos de negocio.",
+          "description": "Solicita una comprobación firmada de health sin modificar datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
           "confirmation": false,
@@ -44,7 +43,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -63,14 +62,14 @@
           "key": "clinics.total",
           "unit": "count",
           "period": "all_time",
-          "label": "ClÃ­nicas",
+          "label": "Clínicas",
           "coverage": "measured"
         },
         {
           "key": "clinics.active",
           "unit": "count",
           "period": "current",
-          "label": "ClÃ­nicas activas",
+          "label": "Clínicas activas",
           "coverage": "measured"
         },
         {
@@ -120,7 +119,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -132,7 +131,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -202,7 +201,6 @@
       "contractVersion": 2,
       "capabilities": [
         "summary",
-        "usage",
         "sections",
         "actions"
       ],
@@ -221,7 +219,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -233,7 +231,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -309,7 +307,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -321,7 +319,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -390,7 +388,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -402,7 +400,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -471,7 +469,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -483,7 +481,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -517,7 +515,7 @@
           "unit": "count",
           "period": "current",
           "label": "Solicitudes abiertas",
-          "coverage": "not_available"
+          "coverage": "measured"
         }
       ]
     },
@@ -552,7 +550,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -564,7 +562,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -598,7 +596,7 @@
           "unit": "count",
           "period": "current",
           "label": "Alertas de stock",
-          "coverage": "not_available"
+          "coverage": "measured"
         }
       ]
     },
@@ -633,7 +631,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -645,7 +643,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -714,7 +712,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -726,7 +724,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -795,7 +793,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -807,7 +805,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -876,7 +874,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -888,7 +886,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -957,7 +955,7 @@
         {
           "id": "collector.refresh",
           "capability": "summary",
-          "label": "Refrescar recolecciÃ³n",
+          "label": "Refrescar recolección",
           "description": "Vuelve a consultar health y summary del producto; no modifica datos de negocio.",
           "risk": "read",
           "requiredRole": "operator",
@@ -969,7 +967,7 @@
           "id": "incident.acknowledge",
           "capability": "summary",
           "label": "Confirmar incidente local",
-          "description": "Acusa el Ãºltimo incidente abierto del Centro; no escribe en el producto.",
+          "description": "Acusa el último incidente abierto del Centro; no escribe en el producto.",
           "risk": "write",
           "requiredRole": "admin",
           "confirmation": true,
@@ -1002,7 +1000,7 @@
           "key": "transactions.total",
           "unit": "count",
           "period": "all_time",
-          "label": "Cobros del mÃ³dulo",
+          "label": "Cobros del módulo",
           "coverage": "measured"
         }
       ]

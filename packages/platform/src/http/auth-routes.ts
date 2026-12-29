@@ -57,7 +57,7 @@ const resetLimiter = rateLimit({
 type Limiter = ReturnType<typeof rateLimit>;
 type NextFn = (err?: unknown) => void;
 const passThrough = (_req: Request, _res: Response, next: NextFn) => next();
-const guard = (limiter: Limiter) => (platformConfig.isProd ? limiter : passThrough);
+const guard = (limiter: Limiter) => ((platformConfig.isProd || platformConfig.coreUrl.startsWith("https://")) ? limiter : passThrough);
 
 function meta(req: Request) {
   return { ip: req.ip, userAgent: req.get('user-agent') };
@@ -100,6 +100,8 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const input = registerSchema.parse(req.body);
     const result = await register({ ...input, meta: meta(req) });
+    const previous = sessionFromRequest(req);
+    if (previous) revokeSession(previous.sessionId);
     setSessionCookie(res, result.token);
     return res.status(201).json({
       ok: true,
@@ -124,6 +126,8 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const input = loginSchema.parse(req.body);
     const result = await login({ ...input, meta: meta(req) });
+    const previous = sessionFromRequest(req);
+    if (previous) revokeSession(previous.sessionId);
     setSessionCookie(res, result.token);
     return res.json({
       ok: true,
@@ -367,6 +371,8 @@ authRouter.post(
       ip: req.ip,
       userAgent: req.get('user-agent'),
     });
+    const previous = sessionFromRequest(req);
+    if (previous) revokeSession(previous.sessionId);
     setSessionCookie(res, session.token);
     return res.status(201).json({ ok: true, ...result });
   }),

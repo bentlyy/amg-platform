@@ -20,7 +20,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Instalar dependencias
@@ -44,4 +44,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Construir la imagen
-        run: docker build -t amg-platform:ci .
+        run: |
+          docker build -f Dockerfile.core -t amg-core:ci .
+          docker build -f Dockerfile.control-center -t amg-control-center:ci .
+          docker build -f Dockerfile.portafolio -t amg-portafolio:ci .

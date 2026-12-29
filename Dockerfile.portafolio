@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1.7
+FROM node:20-bookworm-slim AS build
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY packages/auth-client/package.json ./packages/auth-client/package.json
+COPY apps/portafolio/package.json ./apps/portafolio/package.json
+RUN --mount=type=cache,target=/root/.npm npm install --workspace @bentlyy/auth-client --workspace @amg/portafolio --include-workspace-root
+
+COPY packages/auth-client ./packages/auth-client
+COPY apps/portafolio ./apps/portafolio
+RUN npm run build -w @bentlyy/auth-client
+RUN npm run build -w @amg/portafolio
+
+FROM node:20-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3001
+COPY --from=build /app/apps/portafolio/.next/standalone ./
+COPY --from=build /app/apps/portafolio/.next/static ./apps/portafolio/.next/static
+COPY --from=build /app/apps/portafolio/public ./apps/portafolio/public
+EXPOSE 3001
+CMD ["node","apps/portafolio/server.js"]

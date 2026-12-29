@@ -27,7 +27,7 @@ test('manifest por defecto: 12 integraciones sin listas hardcodeadas en el loade
   const integrations = loadIntegrations({});
   assert.equal(integrations.length, 12);
   assert.equal(DEFAULT_MANIFEST_PATH.endsWith('config\\integrations.json') || DEFAULT_MANIFEST_PATH.endsWith('config/integrations.json'), true);
-  assert.equal(integrations.find(i=>i.slug==='vitaria').capabilities.includes('usage'), true);
+  assert.equal(integrations.find(i=>i.slug==='vitaria').capabilities.includes('usage'), false);
   assert.equal(integrations.find(i=>i.slug==='vitaria').actions.some(a=>a.id==='collector.health.check'), true);
   assert.equal(integrations.find(i=>i.slug==='agrobot').capabilities.includes('organizations'), false);
   assert.equal(parseIntegrationManifest({version:1,integrations:[]}), null);

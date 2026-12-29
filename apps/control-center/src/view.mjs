@@ -1,10 +1,10 @@
-﻿const e = x => String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const e = x => String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>Number.isFinite(Number(x))&&x!==null?Number(x).toLocaleString('es-CL'):'—';
 const date=x=>{if(!x)return '—';const d=new Date(x);return isNaN(+d)?'—':d.toLocaleString('es-CL',{timeZone:'America/Santiago',dateStyle:'short',timeStyle:'short'});};
 const states={active:'Activo',inactive:'Inactivo',disabled:'Deshabilitado',missing:'No registrado',suspended:'Suspendido',pending:'Pendiente',expired:'Vencido',cancelled:'Cancelado',paid:'Pagado',confirmed:'Confirmado',failed:'Fallido',refunded:'Reembolsado',customer:'Cliente',demo:'Demo',internal:'Interna',operator:'Operador',user:'Usuario',up:'En línea',degraded:'Degradado',down:'Caído',not_configured:'Sin configurar',not_measured:'Pendiente de medición',unavailable:'No disponible',fresh:'Fresco',stale:'Obsoleto',ok:'Correcto',skipped:'Omitido',queued:'En cola',requested:'Solicitado'};
 const pill=x=>'<span class="pill '+(['active','paid','confirmed','up','fresh','ok'].includes(x)?'ok':['missing','disabled','suspended','failed','expired','down','degraded','unavailable','stale'].includes(x)?'bad':'')+'">'+e(states[x]??x)+'</span>';
 const summary=x=>{const s=x?.runtime?.summary;if(!s)return '<span class="muted">'+(x?.runtime?.summaryError==='not_configured'?'Métricas sin configurar':'Sin métricas')+'</span>';return Object.entries(s).slice(0,6).map(([k,v])=>'<small>'+e(k)+': <strong>'+e(n(v))+'</strong></small>').join(' ');};
-const runtime=p=>{const r=p.runtime;const badge=r?.freshness==='stale'?pill('stale'):pill(r?.state??'not_measured');return badge+'<small>'+e(r?.checkedAt?'Medido '+date(r.checkedAt):(r?.refreshing?'Midiendo…':'Sin medición'))+'</small>'+(r?.freshness==='fresh'?'<small>Fresco</small>':'')+(r?.latencyMs!=null?'<small>'+e(n(r.latencyMs))+' ms</small>':'')+(r?.version?'<small>contrato v'+e(r.version)+'</small>':'');};
+const runtime=p=>{const r=p.runtime;const badge=r?.freshness==='stale'?pill('stale'):pill(r?.state??'not_measured');return badge+'<small>'+e(r?.freshness==='stale'&&r?.dataCheckedAt?'Último dato válido '+date(r.dataCheckedAt):r?.checkedAt?'Chequeado '+date(r.checkedAt):(r?.refreshing?'Midiendo…':'Sin medición'))+'</small>'+(r?.freshness==='fresh'?'<small>Fresco</small>':'')+(r?.latencyMs!=null?'<small>'+e(n(r.latencyMs))+' ms</small>':'')+(r?.version?'<small>contrato v'+e(r.version)+'</small>':'');};
 const link=(section,label,active)=>'<a href="/dashboard?section='+section+'" class="nav-item '+(section===active?'selected':'')+'"'+(section===active?' aria-current="page"':'')+'>'+e(label)+'</a>';
 const brand='<div class="brand"><span class="brand-mark">A</span><div><strong>AMG</strong><small>Control Center</small></div></div>';
 const shell=(title,body)=>'<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+e(title)+' · AMG Control Center</title><link rel="stylesheet" href="/assets/styles.css"></head><body>'+body+'</body></html>';
@@ -87,7 +87,7 @@ export function renderDashboard(data,{section='overview',q='',cursor='',limit=50
    content+=panel('Incidentes de integracion', table(['Apertura','Cierre','Severidad','Sistema','Mensaje'], (data.incidents||[]).map(i=>[e(date(i.opened_at)),e(date(i.closed_at)),e(i.severity),e(i.integration_key),e(i.message)]), 'Sin incidentes abiertos/cerrados.'), 'Transiciones derivadas de health/collector.');
    content+=panel('Auditoria operativa (Control Center)', table(['Fecha','Accion','Actor','Destino','Estado'], (data.commandAudit||[]).map(a=>[e(date(a.created_at)),e(a.action),e(a.actor_name||a.actor_user_id||'-'),e(a.target||'-'),pill(a.status||'ok')]), 'Sin acciones registradas.'), 'Acciones del BFF/collector (no reemplaza auditoria Core).');
  }
- const sidebar='<aside class="sidebar">'+brand+'<nav aria-label="Navegación administrativa"><p class="nav-label">PLATAFORMA</p>'+link('overview',titles.overview,section)+link('products',titles.products,section)+link('operations',titles.operations,section)+'<p class="nav-label">GESTIÓN CENTRAL</p>'+['organizations','users','subscriptions','payments'].map(s=>link(s,titles[s],section)).join('')+'<p class="nav-label">SEGURIDAD</p>'+link('audit',titles.audit,section)+'</nav><div class="sidebar-bottom"><a class="nav-item" href="'+e(coreUrl)+'/mi-cuenta">AMG Auth ↗</a><a class="nav-item logout" href="/auth/logout">Cerrar sesión</a><small>AMG · Administración privada</small></div></aside>';
+ const sidebar='<aside class="sidebar">'+brand+'<nav aria-label="Navegación administrativa"><p class="nav-label">PLATAFORMA</p>'+link('overview',titles.overview,section)+link('products',titles.products,section)+link('operations',titles.operations,section)+'<p class="nav-label">GESTIÓN CENTRAL</p><a class="nav-item" href="/management/organizations">Administrar plataforma</a>'+['organizations','users','subscriptions','payments'].map(s=>link(s,titles[s],section)).join('')+'<p class="nav-label">SEGURIDAD</p>'+link('audit',titles.audit,section)+'</nav><div class="sidebar-bottom"><a class="nav-item" href="'+e(coreUrl)+'/mi-cuenta">AMG Auth ↗</a><a class="nav-item logout" href="/auth/logout">Cerrar sesión</a><small>AMG · Administración privada</small></div></aside>';
  return shell(titles[section],'<div class="layout">'+sidebar+'<main class="main"><header class="topbar"><div><span class="eyebrow">CENTRO DE OPERACIONES</span><h1>'+e(titles[section])+'</h1><p>'+e(descriptions[section])+'</p></div><div class="profile"><span class="private-dot"></span><div><strong>'+e(data.operator)+'</strong><small>Operador autorizado</small></div></div></header><div class="statusbar"><span><i></i> Datos consultados</span><span>'+e(date(data.generatedAt))+'</span><a class="subtle" href="/dashboard?section='+e(section)+(q?'&amp;q='+e(encodeURIComponent(q)):'')+'">Actualizar ↻</a></div>'+(data.mode==='demo'?'<p class="notice">Core en modo demostración. No interpretar altas demo como clientes o ventas reales.</p>':'')+content+'<footer>AMG Control Center · Datos agregados y operaciones autorizadas</footer></main></div>');
 }
 
@@ -130,9 +130,159 @@ export function renderSystem({product, states, series, rollups, coverage = [], a
   + '<a id="administrar"></a>'
   + panel('Administrar', actionCards || '<p class="muted">No hay acciones habilitadas para este sistema.</p>', 'Solo comandos enumerados, con permisos específicos, confirmación cuando aplica, idempotencia y auditoría. Ningún proxy genérico ni SQL arbitrario.'+(product.slug==='vitaria'?' Vitaria: solo administración comercial agregada; sin historia clínica individual.':''), '<span class="pill">Fase 3</span>')
  + '<footer>AMG Control Center · Ficha interna de sistema</footer></main></div>';
- return shell((product.name||product.slug)+' · Sistema', body);
+ return shell((product.name||product.slug)+' · Sistema', body.replace('<main class="main">','<main class="main">'+(product.slug==='vitaria'?'<p><a class="button secondary" href="/reports/vitaria/overview">Informes avanzados</a></p>':'')+(['vitaria','taller'].includes(product.slug)?'<p><a class="button secondary" href="/management/'+e(product.slug)+'">Gestión del sistema</a></p>':'')));
 }
 
 
 
 
+
+/** SSR management is deliberately shared by the SSR dashboard and React UI. */
+export function renderManagement({scope,scopes,rows=[],page=null,csrf,coreUrl,selected=null,products=[],notice='',error=false,freshness='',local=false,configured=true}){
+ const url='/management/'+encodeURIComponent(scope);
+ const tabs=Object.entries(scopes).map(([key,label])=>'<a class="nav-item'+(key===scope?' selected':'')+'" href="/management/'+e(encodeURIComponent(key))+'">'+e(label)+'</a>').join('');
+ const hidden=(name,value)=>'<input type="hidden" name="'+e(name)+'" value="'+e(value)+'">';
+ const choose=(row,action,label)=>'<a class="subtle" href="'+e(url)+'?action='+e(encodeURIComponent(action))+'&amp;target='+e(encodeURIComponent(String(row.id??row.localOrgId)))+(page?.offset?'&amp;cursor='+e(page.offset):'')+'">'+e(label)+'</a>';
+ const controls=row=>{
+  if(scope==='organizations'&&row.kind==='customer')return (['active','suspended'].includes(row.status)?choose(row,'organization.status',row.status==='active'?'Suspender':'Reactivar'):'')+(row.status==='active'?' · '+choose(row,'subscription.grant','Dar acceso')+' · '+choose(row,'organization.invite-admin','Invitar admin'):'');
+  if(scope==='users'&&row.kind!=='operator')return (['active','suspended'].includes(row.status)?choose(row,'user.status',row.status==='active'?'Suspender':'Reactivar')+' · ':'')+choose(row,'user.revoke-sessions','Cerrar sesiones');
+  if(scope==='subscriptions'&&row.kind==='customer'&&row.status==='active'&&row.provider==='manual')return choose(row,'subscription.cancel','Cancelar acceso manual');
+  if(scope==='vitaria-onboarding')return configured?'<a class="subtle" href="/management/vitaria-onboarding/review/'+e(encodeURIComponent(row.id))+'">Revisar</a>'+ (row.status==='pending'?' · '+choose(row,'product.onboarding.approve','Aprobar')+' · '+choose(row,'product.onboarding.reject','Rechazar'):''):'—';
+  if(scope==='vitaria'&&configured&&['active','inactive'].includes(row.status))return '<a class="subtle" href="/reports/vitaria/clinic-detail?tenant='+e(encodeURIComponent(row.localOrgId))+'">Ficha</a> · '+choose(row,'product.organization.status',row.status==='active'?'Desactivar':'Activar')+(!row.coreOrgId?' · '+choose(row,'product.organization.link','Vincular a Core'):'');
+  if(local&&configured&&['active','inactive'].includes(row.status))return choose(row,'product.organization.status',row.status==='active'?'Desactivar':'Activar')+(scope==='vitaria'&&!row.coreOrgId?' · '+choose(row,'product.organization.link','Vincular a Core'):'');
+  return '<span class="muted">—</span>';
+ };
+ let body='';
+ if(notice)body+='<p class="notice" role="status">'+e(notice)+'</p>';
+ if(local)body+='<p class="panel-note">Estado de la última lectura del producto: '+e(freshness||'sin medición')+'. La operación se valida contra el estado real del producto. No se edita información de negocio.</p>';
+ if(local&&!configured)body+='<p class="notice">No se pudo consultar el producto ahora. Comprueba el origen, secreto individual y estado del servicio antes de cambiar datos.</p>';
+ if(selected){
+   const {action,target,row}=selected;
+   const targetEntry=action==='organization.create'?'<label>Slug de organización <input name="target" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="40"></label>':action==='product.organization.provision'?'<label>ID de la nueva clínica <input name="target" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120"></label>':hidden('target',target);
+   const needsCore=action==='product.organization.link'||action==='product.organization.provision';
+   const coreField=needsCore?'<label>ID de organización Core <input name="coreOrgId" required maxlength="160" placeholder="org_..."></label>':local&&row?.coreOrgId?hidden('coreOrgId',row.coreOrgId):'';
+   const stateField=action.endsWith('.status')?hidden('expected',row.status)+hidden('status',local?(row.status==='active'?'inactive':'active'):(row.status==='active'?'suspended':'active')):'';
+   const grant=action==='subscription.grant'?'<label>Producto <select name="product" required>'+products.filter(p=>p.slug!=='control-center'&&p.catalogStatus==='active').map(p=>'<option value="'+e(p.slug)+'">'+e(p.name)+'</option>').join('')+'</select></label><label>Días de acceso manual <input type="number" name="days" value="30" min="1" max="365" required></label><p class="panel-note">No registra ningún pago ni altera suscripciones de terceros.</p>':'';
+   const setup=action==='organization.invite-admin'?'<label>Correo del administrador <input type="email" name="email" required maxlength="254"></label>':action==='organization.create'?'<label>Nombre de organización <input name="name" required maxlength="255"></label><label>ID usuario propietario existente <input name="ownerUserId" required maxlength="160"></label>':action==='product.organization.provision'?'<label>Dominio (opcional) <input name="domain" maxlength="253"></label><label>Idioma <select name="locale"><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="fr">Francés</option></select></label><label>Zona horaria IANA <input name="timezone" value="America/Santiago" required></label><label>Código del plan local <input name="planCode" value="free" required maxlength="50"></label><label>Días de acceso manual <input name="duration" type="number" value="365" min="1" max="365" required></label><a class="subtle" href="/reports/vitaria/plans">Consultar catálogo de planes</a>':'';
+   const note=action==='organization.invite-admin'?'El Core crea la membresía o envía la invitación estándar. No se crea una contraseña local.':action==='organization.create'?'Se asigna como propietario a una cuenta de cliente existente. No se crea una contraseña.':action.startsWith('product.onboarding.')?'Confirma que revisaste los datos y documentos desde el apartado Revisar. No se guardan copias en el Centro.':action==='product.organization.provision'?'Se crea una clínica vinculada a una organización Core existente. No se crea ninguna contraseña local.':action==='user.revoke-sessions'?'Se revocarán las sesiones del usuario.':action==='subscription.cancel'?'Se cancela el acceso manual de Core, no un cargo externo.':'Revisa el objetivo antes de confirmar.';
+   const form='<form class="management-form" method="post" action="'+e(url)+'">'+hidden('csrf',csrf)+hidden('action',action)+targetEntry+stateField+coreField+grant+setup+
+     '<p>'+e(note)+'</p><label>Motivo (sin datos sensibles) <input name="reason" required minlength="5" maxlength="250"></label><label>Tu contraseña de AMG <input type="password" name="password" required maxlength="200" autocomplete="current-password"></label><label>Confirmación <input name="confirm" required maxlength="200" placeholder="'+e(target?'CONFIRMAR '+target:'CONFIRMAR identificador')+'"></label><button class="button primary" type="submit">Confirmar operación</button><a class="subtle" href="'+e(url)+'">Cancelar</a></form>';
+   body+=panel('Confirmar '+(row?.name||target||'nueva clínica'),form);
+ }
+ if(scope==='organizations')body+='<p><a class="button secondary" href="'+url+'?action=organization.create">Crear organización</a></p>';
+ if(scope==='vitaria')body+='<p class="report-links"><a class="button secondary" href="/reports/vitaria/overview">Informes de Vitaria</a> <a class="button secondary" href="/reports/vitaria/clinics">Clínicas y archivo</a></p>';
+ if(scope==='vitaria'&&configured)body+='<p><a class="button secondary" href="'+url+'?action=product.organization.provision">Vincular nueva clínica a Core</a></p>';
+ let headers, data;
+ if(scope==='vitaria-onboarding'){headers=['Solicitud','Clínica','Estado','Completitud (%)','Documentos','Gestión'];data=rows.map(row=>[e(row.id),e(row.tenant_id),pill(row.status),n(row.completeness_pct),n(row.documents),controls(row)]);}
+ else if(local){headers=['Nombre / ID local','ID Core','Estado','Gestión'];data=rows.map(row=>[e(row.name||row.localOrgId)+'<small>'+e(row.localOrgId)+'</small>',e(row.coreOrgId),pill(row.status),controls(row)]);}
+ else if(scope==='organizations'){headers=['Nombre','ID Core','Tipo','Estado','Gestión'];data=rows.map(row=>[e(row.name),e(row.id),e(row.kind),pill(row.status),controls(row)]);}
+ else if(scope==='users'){headers=['Nombre','ID Core','Tipo','Estado','Gestión'];data=rows.map(row=>[e(row.name),e(row.id),e(row.kind),pill(row.status),controls(row)]);}
+ else {headers=['Organización','Producto','Estado','Proveedor','Gestión'];data=rows.map(row=>[e(row.organization),e(row.product),pill(row.status),e(row.provider),controls(row)]);}
+ body+=panel(scopes[scope],table(headers,data),'Solo operaciones explícitamente habilitadas. Las cuentas internas y de demostración se conservan.');
+ if(page){const next=page.nextCursor;const offset=Number(page.offset)||0;body+='<p class="pager">'+(offset?'<a class="subtle" href="'+url+'?cursor='+Math.max(0,offset-50)+'">← Anterior</a>':'')+'<small>'+e(page.total)+' registros</small>'+(next?'<a class="subtle" href="'+url+'?cursor='+e(encodeURIComponent(next))+'">Siguiente →</a>':'')+'</p>';}
+ const sidebar='<aside class="sidebar">'+brand+'<nav aria-label="Gestión"><a class="nav-item" href="/dashboard">Vista general</a><a class="nav-item" href="/dashboard?section=products">Sistemas</a><p class="nav-label">GESTIÓN CENTRAL</p>'+tabs+'</nav><div class="sidebar-bottom"><a class="nav-item" href="/auth/logout">Cerrar sesión</a></div></aside>';
+ return shell('Gestión · '+scopes[scope],'<div class="layout">'+sidebar+'<main class="main"><header class="topbar"><div><span class="eyebrow">GESTIÓN CENTRAL</span><h1>'+e(scopes[scope])+'</h1><p>Administración privada de la plataforma</p></div></header>'+body+'</main></div>');
+}
+
+export function renderOnboardingReview({application:a,documents}){
+ const fields={tenant_id:'Clínica',status:'Estado',company_name:'Empresa',legal_name:'Razón social',tax_id:'Identificación tributaria',country:'País',region:'Región',city:'Ciudad',address:'Dirección',postal_code:'Código postal',phone:'Teléfono empresa',website:'Web',license_number:'Licencia',legal_entity_type:'Tipo de entidad',legal_representative_name:'Representante legal',legal_representative_email:'Correo representante',specialties:'Especialidades declaradas',doctor_count:'Número de médicos',operating_hours:'Horario declarado',admin_name:'Responsable',admin_email:'Correo',admin_phone:'Teléfono',plan_code:'Plan',completeness_pct:'Completitud (%)',missing_fields:'Campos pendientes',rejection_reason:'Motivo de rechazo',reviewed_at:'Revisada',reviewed_by_core:'Operador',review_reason_core:'Motivo de revisión'};
+ const base='/management/vitaria-onboarding/review/'+e(encodeURIComponent(a.id));
+ const facts='<div class="facts">'+Object.entries(fields).map(([key,label])=>'<div><span>'+e(label)+'</span><strong>'+e(a[key]&&typeof a[key]==='object'&&!Array.isArray(a[key])?JSON.stringify(a[key]):a[key])+'</strong></div>').join('')+'</div>';
+ const docs=table(['Categoría','Archivo','Tamaño (bytes)','Descarga'],documents.slice(0,100).filter(d=>/^\d{1,9}$/.test(String(d.id))).map(d=>[e(d.category),e(d.original_name),n(d.size_bytes),'<a class="subtle" href="'+base+'/documents/'+e(d.id)+'">Descargar</a>']),'Sin documentos.');
+ return shell('Revisión de solicitud','<main class="main"><p><a class="subtle" href="/management/vitaria-onboarding">Volver a solicitudes</a></p><h1>Solicitud '+e(a.id)+'</h1><p class="panel-note">Información administrativa consultada directamente en Vitaria. No se incorpora a los snapshots.</p>'+panel('Datos de incorporación',facts)+panel('Documentos',docs)+'</main>');
+}
+
+export function renderProductReport({slug,report,catalog,params,result,csrf,query={},parent=null,notice=''}){
+ const def=catalog[report], url='/reports/'+encodeURIComponent(slug)+'/'+encodeURIComponent(report);
+ const hidden=(name,value)=>'<input type="hidden" name="'+e(name)+'" value="'+e(value??'')+'">';
+ const val=v=>e(v??'');
+ const input=(name,label,value='',extra='')=>'<label>'+e(label)+'<input name="'+e(name)+'" value="'+val(value)+'" '+extra+'></label>';
+ const select=(name,label,values,value)=>'<label>'+e(label)+'<select name="'+e(name)+'">'+values.map(([v,l])=>'<option value="'+e(v)+'"'+(String(value)===String(v)?' selected':'')+'>'+e(l)+'</option>').join('')+'</select></label>';
+ const urlParams=(patch={},base=params)=>{const p=new URLSearchParams();for(const [k,v] of Object.entries({...base,...patch}))if(k!=='report'&&v!==undefined&&v!==null&&String(v)!=='')p.set(k,String(v));return p.toString();};
+ const link=(r,label,tenant)=>'<a class="subtle" href="/reports/'+e(slug)+'/'+e(r)+(tenant?'?tenant='+e(encodeURIComponent(tenant)):'')+'">'+e(label)+'</a>';
+ const act=(action,target,label)=>'<a class="subtle" href="'+e(url+'?'+urlParams({action,target}))+'">'+e(label)+'</a>';
+ const tabs=Object.entries(catalog).filter(([,v])=>!v.requiredTenant).map(([k,v])=>'<a class="nav-item'+(report===k?' selected':'')+'" href="/reports/'+e(slug)+'/'+e(k)+'">'+e(v.title)+'</a>').join('');
+ const side='<aside class="sidebar">'+brand+'<nav><a class="nav-item" href="/dashboard">Vista general</a><a class="nav-item" href="/systems/'+e(slug)+'">Ficha de sistema</a><a class="nav-item" href="/management/'+e(slug)+'">Gestión central</a><p class="nav-label">INFORMES '+e(slug.toUpperCase())+'</p>'+tabs+'</nav><div class="sidebar-bottom"><a class="nav-item" href="/auth/logout">Cerrar sesión</a></div></aside>';
+ let body=notice?'<p class="notice" role="status">'+e(notice)+'</p>':'';
+ let filters='';
+ if(def.tenant)filters+=input('tenant','ID clínica',params?.tenant||'',def.requiredTenant?'required maxlength="120"':'maxlength="120"');
+ if(def.search)filters+=input('q','Buscar',params?.q||'','maxlength="100"');
+ if(def.role)filters+=select('role','Rol',[['','Todos'],['admin','Admin'],['doctor','Médico'],['lab_technician','Laboratorio'],['patient','Paciente'],['user','Usuario'],['guest','Invitado']],params?.role||'');
+ if(def.months)filters+=select('months','Periodo',[[3,'3 meses'],[6,'6 meses'],[12,'12 meses'],[24,'24 meses']],params?.months||12);
+ if(def.metric)filters+=select('metric','Indicador',[['bookings','Citas'],['users','Usuarios'],['doctors','Médicos'],['revenue','Ingresos']],params?.metric||'bookings');
+ if(def.currency)filters+=input('currency','Moneda para ingresos',params?.currency||'CLP','maxlength="3" pattern="[A-Z]{3}"');
+ if(filters)body+='<form class="management-form report-filters" method="get" action="'+e(url)+'">'+filters+'<button class="button secondary">Consultar</button></form>';
+ if(!result){body+='<p class="notice">Selecciona una clínica o verifica la conexión y configuración del producto. No se utilizan datos de ejemplo.</p>';return shell(def.title,'<div class="layout">'+side+'<main class="main"><header class="topbar"><div><h1>'+e(def.title)+'</h1></div></header>'+body+'</main></div>');}
+ const rows=result.blocks.flatMap(b=>b.rows);
+ const requested=typeof query.action==='string'?query.action:'', target=typeof query.target==='string'?query.target:'';
+ const candidate=rows.find(r=>String(r.id)===target);
+ let selected=null, scope='', fields='', tip='';
+ const protectedRow=t=>!t||['default','amg-demo'].includes(t);
+ if(report==='clinic-detail'&&candidate&&!protectedRow(candidate.id)){
+   if(!candidate.deleted_at&&['product.organization.update','product.organization.archive','product.organization.status'].includes(requested)||candidate.deleted_at&&requested==='product.organization.restore'){
+    selected=candidate;scope='vitaria';
+    fields+=hidden('revision',candidate.updated_at);
+    if(requested==='product.organization.update')fields+=input('name','Nombre',candidate.name,'required maxlength="255"')+input('domain','Dominio',candidate.domain,'required maxlength="253"')+select('locale','Idioma',[['es','Español'],['en','Inglés'],['pt','Portugués'],['fr','Francés']],candidate.locale)+input('timezone','Zona horaria IANA',candidate.timezone,'required')+input('company','Marca',candidate.company)+input('email_from_name','Nombre remitente',candidate.email_from_name)+input('email_from_address','Correo remitente',candidate.email_from_address,'type="email"');
+    if(requested==='product.organization.status')fields+=hidden('expected',candidate.active?'active':'inactive')+hidden('status',candidate.active?'inactive':'active');
+    if(requested==='product.organization.archive')tip='Archivará la clínica y revocará sus sesiones. No elimina registros ni cuentas; puede restaurarse como inactiva.';
+    if(requested==='product.organization.restore')tip='Restaurará la clínica como inactiva. Su activación posterior es una decisión independiente.';
+   }
+ }
+ if(report==='local-users'&&candidate&&!protectedRow(candidate.tenant_id)&&requested==='product.user.status'&&['active','inactive'].includes(candidate.status)){
+   selected=candidate;scope='vitaria-users';fields+=hidden('expected',candidate.status)+hidden('status',candidate.status==='active'?'inactive':'active');tip='Controla el acceso local a esta clínica sin cambiar las membresías Core del usuario.';
+ }
+ if(report==='specialties'&&['product.specialty.create','product.specialty.update','product.specialty.delete'].includes(requested)){
+   if(requested==='product.specialty.create'&&parent&&target===params.tenant&&!protectedRow(parent.id)&&!parent.deleted_at)selected={id:parent.id,tenant_id:parent.id,coreOrgId:parent.coreOrgId};
+   else if(candidate&&requested!=='product.specialty.create'&&!protectedRow(candidate.tenant_id))selected=candidate;
+   if(selected){scope='vitaria-specialties';if(requested!=='product.specialty.create')fields+=hidden('revision',selected.revision);
+    if(requested!=='product.specialty.delete')fields+=input('name','Nombre',selected.name,'required maxlength="200"')+input('icon','Icono',selected.icon||'🩺','maxlength="10"')+'<label>Descripción<textarea name="description" maxlength="2000">'+val(selected.description)+'</textarea></label>'+input('department','Departamento',selected.department,'maxlength="200"')+input('color','Color',selected.color||'#1976D2','pattern="#[0-9a-fA-F]{6}"')+'<label>Prestaciones (una por línea)<textarea name="procedures" maxlength="8000">'+val(selected.procedures)+'</textarea></label>';
+    else tip='Solo se puede eliminar una especialidad sin médicos asociados.';
+   }
+ }
+ if(report==='plans'&&['product.subscription.grant','product.subscription.cancel'].includes(requested)){
+   if(requested==='product.subscription.grant'&&parent&&target===params.tenant&&!protectedRow(parent.id)&&parent.active&&!parent.deleted_at)selected={id:parent.id,tenant_id:parent.id,coreOrgId:parent.coreOrgId};
+   else if(requested==='product.subscription.cancel'&&candidate&&candidate.manual===true&&candidate.external===false&&!protectedRow(candidate.tenant_id))selected=candidate;
+   if(selected){scope='vitaria-plans';
+    if(requested==='product.subscription.grant')fields+=select('planCode','Plan',result.blocks[0].rows.filter(r=>r.active===true).map(r=>[r.code,r.name]),'free')+input('duration','Días de acceso','365','type="number" min="1" max="365" required');tip='Solo accesos manuales. No registra cobros ni reemplaza suscripciones de proveedores externos.';
+   }
+ }
+ if(selected){
+   fields+=hidden('csrf',csrf)+hidden('action',requested)+hidden('target',target)+hidden('returnReport',report)+hidden('tenant',selected.tenant_id||selected.id)+hidden('coreOrgId',selected.coreOrgId);
+   body+=panel('Confirmar operación', '<form class="management-form" method="post" action="/management/'+e(scope)+'">'+fields+(tip?'<p>'+e(tip)+'</p>':'')+input('reason','Motivo','','required minlength="5" maxlength="250"')+input('password','Contraseña de AMG','','type="password" required maxlength="200" autocomplete="current-password"')+input('confirm','Escribe CONFIRMAR '+target,'','required maxlength="200"')+'<button class="button primary">Confirmar</button><a class="subtle" href="'+e(url+'?'+urlParams())+'">Cancelar</a></form>');
+ }
+ if(report==='clinic-detail'&&rows[0]){
+   const r=rows[0]; const nav=[link('clinic-growth','Evolución',r.id),link('clinic-health','Salud',r.id),link('billing','Cobros',r.id),link('local-users','Usuarios',r.id),link('specialties','Especialidades',r.id),link('plans','Planes',r.id),link('audit','Auditoría',r.id)];
+   if(!protectedRow(r.id)){
+    if(r.deleted_at)nav.push(act('product.organization.restore',r.id,'Restaurar'));
+    else nav.push(act('product.organization.update',r.id,'Editar'),act('product.organization.status',r.id,r.active?'Desactivar':'Activar'),act('product.organization.archive',r.id,'Archivar'));
+   }
+   body+=panel('Acciones y detalle','<p class="report-links">'+nav.join(' · ')+'</p>');
+ }
+ if(report==='specialties'&&parent&&!parent.deleted_at&&!protectedRow(parent.id))body+='<p>'+act('product.specialty.create',parent.id,'Crear especialidad en '+parent.id)+'</p>';
+ if(report==='plans'&&parent&&parent.active&&!parent.deleted_at&&!protectedRow(parent.id))body+='<p>'+act('product.subscription.grant',parent.id,'Conceder acceso manual')+'</p>';
+ if(report==='notifications')body+='<p>'+link('alerts','Abrir alertas operativas y marcar como revisadas')+'</p>';
+ const ackForm=(key,label)=>'<form method="post" action="/reports/vitaria/alerts/ack" class="report-ack">'+hidden('csrf',csrf)+hidden('alertKey',key)+hidden('cursor',params.cursor||0)+'<button class="button secondary">'+e(label)+'</button></form>';
+ if(report==='alerts'&&rows.length)body+=ackForm('all','Marcar las alertas de esta página como revisadas');
+ const clinicLinks=new Set(['clinics','top','health','comparison','activity','occupancy','billing','alerts']);
+ for(const b of result.blocks){
+   if(report==='clinic-detail'&&b.rows.length===1){
+     const r=b.rows[0];body+=panel(b.title,'<div class="facts">'+b.columns.map(c=>'<div><span>'+e(c.label)+'</span><strong>'+e(typeof r[c.key]==='boolean'?(r[c.key]?'Sí':'No'):r[c.key])+'</strong></div>').join('')+'</div>');continue;
+   }
+   const cells=b.rows.map(r=>{
+    const out=b.columns.filter(c=>c.key!=='revision').map(c=>typeof r[c.key]==='boolean'?(r[c.key]?'Sí':'No'):e(r[c.key]));
+    let actions='';
+    if(clinicLinks.has(report)&&(r.id||r.tenant_id))actions=link('clinic-detail','Ver clínica',r.id||r.tenant_id);
+    if(report==='alerts'&&r.alertKey)actions+=(r.acknowledgedAt?' · Revisada '+e(date(r.acknowledgedAt)):ackForm(r.alertKey,'Marcar revisada'));
+    if(report==='local-users'&&!protectedRow(r.tenant_id))actions=act('product.user.status',r.id,r.status==='active'?'Desactivar':'Activar');
+    if(report==='specialties'&&!protectedRow(r.tenant_id))actions=act('product.specialty.update',r.id,'Editar')+' · '+act('product.specialty.delete',r.id,'Eliminar');
+    if(report==='plans'&&r.manual===true&&r.external===false&&r.status==='active')actions=act('product.subscription.cancel',r.id,'Cancelar manual');
+    if(clinicLinks.has(report)||['local-users','specialties','plans'].includes(report))out.push(actions||'—');
+    return out;
+   });
+   const headers=b.columns.filter(c=>c.key!=='revision').map(c=>c.label);
+   if(clinicLinks.has(report)||['local-users','specialties','plans'].includes(report))headers.push('Gestión');
+   body+=panel(b.title,table(headers,cells),result.note||'');
+ }
+ if(result.page){const pg=result.page;body+='<p class="pager">'+(pg.offset>0?'<a class="subtle" href="'+e(url+'?'+urlParams({cursor:Math.max(0,pg.offset-50)}))+'">← Anterior</a>':'')+'<small>'+e(pg.total)+' registros</small>'+(pg.nextCursor?'<a class="subtle" href="'+e(url+'?'+urlParams({cursor:pg.nextCursor}))+'">Siguiente →</a>':'')+'</p>';}
+ return shell(def.title,'<div class="layout">'+side+'<main class="main"><header class="topbar"><div><span class="eyebrow">'+e(slug.toUpperCase())+' · CONTROL CENTER</span><h1>'+e(def.title)+'</h1><p>Consulta privada en tiempo real del sistema</p></div></header>'+body+'</main></div>');
+}

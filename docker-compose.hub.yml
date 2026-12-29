@@ -1,0 +1,50 @@
+# Override para publicar el hub sobre el Core dev (URLs públicas en .env.hub).
+# Uso:
+#   docker compose -f docker-compose.dev.yml -f docker-compose.hub.yml --env-file .env.hub up -d --force-recreate core portafolio
+#
+# El Core se recrea UNA vez para que CORE_URL sea público (login/contratar) y para
+# re-sembrar los clientes SSO con las URLs públicas de .env.hub. Los callbacks
+# localhost siguen permitidos vía CORE_SSO_LOCAL_CALLBACKS, así que las apps
+# locales no se rompen.
+services:
+  core:
+    environment:
+      CORE_URL: https://auth.amgdeveloper.cl
+      VITARIA_URL: https://demo-vitaria.amgdeveloper.cl
+      AMG_SSO_VITARIA_SECRET: ${AMG_SSO_VITARIA_SECRET:?AMG_SSO_VITARIA_SECRET requerido para Vitaria en Render}
+      AMG_SSO_CLIENT_SECRET: ${AMG_SSO_CLIENT_SECRET:?AMG_SSO_CLIENT_SECRET requerido}
+      # Vitaria se despliega en Render; los demás se consultan por la red del host.
+      PRODUCT_PROBE_ORIGINS: >-
+        vitaria=https://demo-vitaria.amgdeveloper.cl,
+        taller=http://host.docker.internal:3043,
+        agrobot=http://host.docker.internal:3053,
+        citas=http://host.docker.internal:3100,
+        espacios=http://host.docker.internal:3101,
+        solicitudes=http://host.docker.internal:3102,
+        inventario=http://host.docker.internal:3103,
+        cotizaciones=http://host.docker.internal:3104,
+        crm=http://host.docker.internal:3105,
+        activos=http://host.docker.internal:3106,
+        checklists=http://host.docker.internal:3107,
+        pagos=http://host.docker.internal:3109
+      CORE_LOCAL_APPS: >-
+        portafolio=https://portafolio.amgdeveloper.cl,
+        agrobot=https://agrobot.amgdeveloper.cl,
+        taller=https://demo-taller.amgdeveloper.cl,
+        vitaria=https://demo-vitaria.amgdeveloper.cl,
+        citas=https://demo-citas.amgdeveloper.cl,
+        espacios=https://demo-espacios.amgdeveloper.cl,
+        solicitudes=https://demo-solicitudes.amgdeveloper.cl,
+        inventario=https://demo-inventario.amgdeveloper.cl,
+        cotizaciones=https://demo-cotizaciones.amgdeveloper.cl,
+        crm=https://demo-crm.amgdeveloper.cl,
+        activos=https://demo-activos.amgdeveloper.cl,
+        checklists=https://demo-checklists.amgdeveloper.cl,
+        pagos=https://demo-pagos.amgdeveloper.cl
+  portafolio:
+    environment:
+      CORE_PUBLIC_URL: https://auth.amgdeveloper.cl
+      CORE_URL: https://auth.amgdeveloper.cl
+      CORE_INTERNAL_URL: http://core:3000
+      VITARIA_URL: https://demo-vitaria.amgdeveloper.cl
+      AMG_SSO_CLIENT_SECRET: ${AMG_SSO_CLIENT_SECRET:?AMG_SSO_CLIENT_SECRET requerido}

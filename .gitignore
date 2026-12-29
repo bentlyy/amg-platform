@@ -1,15 +1,25 @@
+﻿# .env files - keep secrets out of git; use .env.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
 node_modules/
 dist/
-dist-cjs/
-*.db
-*.db-journal
-*.db-wal
-*.db-shm
-.env
-data/
+build/
+.next/
+out/
+.wrangler/
 coverage/
-.DS_Store
 *.log
+.DS_Store
 
-.inspect-*.cjs
-opencode.json
+# Local state and private credentials (do not commit)
+**/CREDENCIALES.local.md
+**/backups/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Generated local harness output (may include auth cookies and private data)
+**/harness-local.json

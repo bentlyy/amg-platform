@@ -64,11 +64,6 @@ export function productAccess(organizationId: string, productSlug: string): Acce
   if (!product) return { allowed: false, reason: 'producto-inexistente' };
   if (product.status !== 'active') return { allowed: false, reason: 'producto-inactivo', product };
 
-  // MODO DEMO: producto activo + organizacion activa = acceso, sin suscripcion.
-  // Va DESPUES de validar producto y organizacion para que una app retirada o
-  // una cuenta suspendida sigan cerradas aunque el flag este prendido.
-  if (platformConfig.demoMode) return { allowed: true, reason: 'ok', product };
-
   const subscription = currentSubscription(organizationId, product.id);
   if (!subscription) return { allowed: false, reason: 'sin-suscripcion', product };
 
@@ -182,10 +177,7 @@ export function organizationProductCatalog(organizationId: string): Array<{
     return {
       product,
       state,
-      // En demo las apps accesibles cuentan como activas: "Mis aplicaciones" las
-      // muestra en la grilla y no como "contratar" (que es lo que pasa cuando la
-      // bandera depende solo de que exista una fila de suscripcion).
-      contracted: platformConfig.demoMode ? state.allowed : entry ? entry.state.allowed : false,
+      contracted: state.allowed,
     };
   });
 }
@@ -221,7 +213,7 @@ function toolUrl(product: Product): string {
   const local = platformConfig.localApps[product.slug];
   if (local) return local;
   const registered = findSsoClient(product.slug)?.redirectUris.find((uri) => /\/auth\/callback$/.test(uri));
-  if (registered) return registered.replace(/\/auth\/callback$/, '');
+  if (registered) return registered.replace(/\/(?:api\/)?auth\/callback$/, '');
   return product.app_url ?? '';
 }
 

@@ -1,4 +1,4 @@
-﻿import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseIntegrationManifest } from '../../../packages/control-center-contract/src/index.mjs';
 
@@ -14,19 +14,21 @@ function probeOrigins(env) {
 }
 
 export function resolveOrigin(entry, env = process.env) {
+  const override = env['CC_'+entry.slug.toUpperCase().replace(/[^A-Z0-9]/g,'_')+'_URL'];
+  if (override) return validOrigin(override, env);
   const ref = entry.originRef;
-  if (!ref && entry.origin) return validOrigin(entry.origin);
+  if (!ref && entry.origin) return validOrigin(entry.origin, env);
   if (typeof ref !== 'string' || !ref.startsWith('env:')) return '';
   const key = ref.slice(4);
-  if (key.startsWith('PRODUCT_PROBE_ORIGINS.')) return validOrigin(probeOrigins(env)[key.slice('PRODUCT_PROBE_ORIGINS.'.length)] || '');
-  return validOrigin(String(env[key.replace(/[^A-Z0-9_]/g, '_')] || '').trim());
+  if (key.startsWith('PRODUCT_PROBE_ORIGINS.')) return validOrigin(probeOrigins(env)[key.slice('PRODUCT_PROBE_ORIGINS.'.length)] || '', env);
+  return validOrigin(String(env[key.replace(/[^A-Z0-9_]/g, '_')] || '').trim(), env);
 }
 
-function validOrigin(raw) {
+function validOrigin(raw, env = {}) {
   try {
     const u = new URL(String(raw));
     if (u.username || u.password || u.pathname !== '/' || u.search || u.hash) return '';
-    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))) return '';
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && (['localhost', '127.0.0.1'].includes(u.hostname) || (env.CONTROL_CENTER_ALLOW_HOST_HTTP === '1' && u.hostname === 'host.docker.internal')))) return '';
     return u.origin;
   } catch { return ''; }
 }
@@ -42,7 +44,7 @@ export function resolveSecret(entry, env = process.env) {
 export function loadIntegrationManifest(env = process.env) {
   const path = env.CONTROL_CENTER_INTEGRATIONS_FILE || DEFAULT_MANIFEST_PATH;
   let raw;
-  try { raw = JSON.parse(readFileSync(path, 'utf8')); }
+  try { raw = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/,'')); }
   catch (err) { throw new Error(`No se pudo leer el registro de integraciones (${path}): ${err.message}`); }
   const manifest = parseIntegrationManifest(raw);
   if (!manifest) throw new Error(`Registro de integraciones inválido (${path}). No se usan listas hardcodeadas.`);
@@ -57,7 +59,7 @@ export function loadIntegrations(env = process.env) {
       productId: entry.productId,
       slug: entry.slug,
       installationId: entry.installationId,
-      environment: entry.environment,
+      environment: ['demo','staging','production','development'].includes(env.CONTROL_CENTER_ENVIRONMENT) ? env.CONTROL_CENTER_ENVIRONMENT : entry.environment,
       enabled: entry.enabled,
       adapterKind: entry.adapterKind,
       contractVersion: entry.contractVersion,

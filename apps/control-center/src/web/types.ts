@@ -29,7 +29,10 @@ export type ContractSection = {
 
 export type Runtime = {
   state?: string;
+  summaryError?: string | null;
   checkedAt?: string;
+  dataCheckedAt?: string;
+  organizationPage?: {total?: number | null; shown?: number; coverage?: string; nextCursor?: string | null};
   version?: number;
   freshness?: string;
   latencyMs?: number;

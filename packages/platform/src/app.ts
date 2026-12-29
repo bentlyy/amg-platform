@@ -1,6 +1,6 @@
 import express, { type Express } from 'express';
 import path from 'node:path';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { errorHandler, notFound, AppError } from './shared/http.js';
@@ -10,7 +10,7 @@ import { platformConfig } from './config.js';
 import { authRequired, clearSessionCookie, cookieParser, sessionFromRequest } from './http/middleware.js';
 import { authRouter } from './http/auth-routes.js';
 import { logout } from './auth/service.js';
-import { safeReturnUrl } from './sso/service.js';
+import { resolveLogoutRedirect } from './sso/service.js';
 import { accountRouter } from './http/account-routes.js';
 import { controlCenterRouter } from './http/control-center-routes.js';
 import { configureControlCenter } from './domain/control-center.js';
@@ -82,6 +82,8 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
 
   app.use(
     helmet({
+      // Fase de observación: se publica en modo reporte para medir violaciones
+      // reales antes de bloquear recursos del login y del SSO.
       contentSecurityPolicy: {
         reportOnly: true,
         useDefaults: false,
@@ -150,7 +152,7 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
 
   // Solo diagnóstico para ops, en local o por header. Jamás en producción.
   app.get('/api/_diagnostico', (req, res) => {
-    if (platformConfig.isProd && (!process.env.CORE_DIAGNOSTICO_KEY || req.get('x-amg-diagnostico') !== process.env.CORE_DIAGNOSTICO_KEY)) {
+    if ((platformConfig.isProd || platformConfig.coreUrl.startsWith('https://')) && (!process.env.CORE_DIAGNOSTICO_KEY || req.get('x-amg-diagnostico') !== process.env.CORE_DIAGNOSTICO_KEY)) {
       return res.status(404).json({ error: 'No existe' });
     }
     return res.json({
@@ -209,22 +211,32 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
   });
 
   /**
-   * Alias `/api/logout`: los productos (auth-client) redirigen acá desde su
-   * `auth/logout` para cerrar la sesión CENTRAL. Sin esta ruta el "Salir"
-   * aterrizaba en `404 No existe GET /api/logout` y la sesión seguía viva.
+   * Alias `/api/logout` (y `/api/sso/logout`): los productos (auth-client)
+   * redirigen aca desde su `auth/logout` para cerrar la sesion CENTRAL. Sin esta
+   * ruta el "Salir" aterrizaba en `404 No existe GET /api/logout` y la sesion
+   * seguia viva.
    *
    * GET y POST: el navegador puede llegar por link o por formulario. No exige
-   * sesión: cerrar una sesión que ya no existe debe responder igual de bien.
-   * El destino se filtra con `safeReturnUrl` (solo hosts de la plataforma): un
-   * `redirect` arbitrario convertiría el logout en un open-redirect.
+   * sesion: cerrar una sesion que ya no existe debe responder igual de bien.
+   *
+   * RP-initiated logout: con `client_id` + `post_logout_redirect_uri` el destino
+   * se valida SOLO contra los `logout_redirect_uris` de ese cliente; si no esta
+   * registrado se vuelve a su destino por defecto. Sin `client_id` se mantiene
+   * compatibilidad con `?redirect=`, filtrado por los hosts de la plataforma.
+   * Un destino arbitrario jamas se obedece (open-redirect).
    */
-  app.use('/api/logout', (req, res) => {
+  const centralLogout = (req: express.Request, res: express.Response) => {
     const session = sessionFromRequest(req);
     if (session) logout(session.sessionId);
     clearSessionCookie(res);
-    const destino = typeof req.query.redirect === 'string' ? req.query.redirect : undefined;
-    return res.redirect(302, safeReturnUrl(destino) ?? `${platformConfig.coreUrl}/`);
-  });
+    const clientId = typeof req.query.client_id === 'string' ? req.query.client_id : undefined;
+    const candidate =
+      (typeof req.query.post_logout_redirect_uri === 'string' ? req.query.post_logout_redirect_uri : undefined) ??
+      (typeof req.query.redirect === 'string' ? req.query.redirect : undefined);
+    return res.redirect(302, resolveLogoutRedirect(clientId, candidate));
+  };
+  app.use('/api/logout', centralLogout);
+  app.use('/api/sso/logout', centralLogout);
 
   if (options.staticDir) {
     const dir = path.resolve(options.staticDir);
@@ -234,7 +246,8 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
     const version = assetVersion(dir);
 
     const leer = htmlPages(dir, version);
-    const page = (name: string) => (_req: express.Request, res: express.Response) => {
+    const page = (name: string) => (_req: express.Request, res: express.Response, next: express.NextFunction) => {
+      if (!existsSync(path.join(dir, name))) return next();
       res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
       res.type('html').send(leer(name));
     };
@@ -391,8 +404,8 @@ export function createPlatformApp(options: PlatformAppOptions = {}): Express {
   return app;
 }
 
-export function startPlatform(): void {
-  const app = createPlatformApp();
+export function startPlatform(options: PlatformAppOptions = {}): void {
+  const app = createPlatformApp(options);
   app.listen(platformConfig.port, () => {
     logger.info(`AMG central en ${platformConfig.coreUrl} (puerto ${platformConfig.port})`);
   });

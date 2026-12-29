@@ -56,7 +56,7 @@ export function createCollectorRunner({
       return outcome;
     };
 
-    if (!integration.origin) return finish({ status: 'skipped', reason: 'not_configured', state: 'not_configured' });
+    if (integration.enabled === false || !integration.origin) return finish({ status: 'skipped', reason: 'not_configured', state: 'not_configured' });
 
     const schedule = getCollectorSchedule(db, key);
     if (schedule?.next_at && now() < Date.parse(schedule.next_at)) return finish({ status: 'skipped', reason: 'backoff', state: schedule.last_status || null });
@@ -72,7 +72,7 @@ export function createCollectorRunner({
       const result = await probeIntegration(integration, typeof secretFor === 'function' ? secretFor(integration) : secret, fetcher);
       resultState = result.state;
       await onResult?.(integration, result, { runId, correlationId, kind, checkedAt: result.checkedAt });
-      const success = result.state !== 'down' && result.summaryError !== 'unavailable' && result.summaryError !== 'not_configured';
+      const success = result.state !== 'down' && !result.summaryError;
       const failures = success ? 0 : Number(schedule?.failures || 0) + 1;
       const delay = success
         ? successDelay({ intervalMs, jitterRatio, rand })
@@ -100,6 +100,7 @@ export function createCollectorRunner({
   async function runTick(kind = 'scheduled', onlySlug = null) {
     if (running) return { status: 'skipped', reason: 'busy' };
     running = true;
+    try {
     const runId = randomUUID();
     const started = now();
     startCollectorRun(db, { id: runId, kind, owner, started_at: iso(started) });
@@ -117,16 +118,16 @@ export function createCollectorRunner({
     await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker));
     finishCollectorRun(db, { id: runId, finished_at: iso(now()), total: counts.total, ok: counts.ok, failed: counts.failed, skipped: counts.skipped, duration_ms: now() - started });
     onEvent?.({ type: 'run', ...counts, durationMs: now() - started });
-    running = false;
     return counts;
+    } finally { running = false; }
   }
 
   return {
     start() {
       if (timer || stopped) return;
       markGaps();
-      void runTick('scheduled');
-      timer = setInterval(() => void runTick('scheduled'), intervalMs);
+      void runTick('scheduled').catch(err=>console.error('Collector tick failed:',err.message));
+      timer = setInterval(() => void runTick('scheduled').catch(err=>console.error('Collector tick failed:',err.message)), intervalMs);
       timer.unref?.();
     },
     stop() { stopped = true; if (timer) { clearInterval(timer); timer = null; } },

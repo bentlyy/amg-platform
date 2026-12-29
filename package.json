@@ -7,6 +7,9 @@
     "packages/*"
   ],
   "scripts": {
+    "build": "npm run build -w @bentlyy/auth-client -w @amg/platform -w @amg/core -w @amg/control-center -w @amg/portafolio",
+    "typecheck": "npm run typecheck -w @amg/platform -w @bentlyy/auth-client -w @amg/control-center",
+    "test": "npm test -w @amg/platform -w @bentlyy/auth-client -w @amg/control-center",
     "dev:landing": "npm run dev -w @amg/landing",
     "dev:portafolio": "npm run dev -w @amg/portafolio",
     "build:landing": "npm run build -w @amg/landing",

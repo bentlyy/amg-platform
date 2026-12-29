@@ -12,6 +12,8 @@ export interface SsoClientInfo {
   name: string;
   secret: string;
   redirectUris: string[];
+  /** Destinos permitidos tras cerrar la sesion central (RP-initiated logout). */
+  logoutRedirectUris: string[];
   status: string;
   product?: Product;
 }
@@ -32,9 +34,28 @@ export function toClientInfo(row: SsoClient, product?: Product): SsoClientInfo {
     name: row.name,
     secret: row.secret,
     redirectUris: parseList(row.redirect_uris),
+    logoutRedirectUris: parseList(row.logout_redirect_uris),
     status: row.status,
     product,
   };
+}
+
+/**
+ * Deriva los destinos de logout desde los redirect_uri: el origen de cada app.
+ * Asi el alta y el seed dejan `logout_redirect_uris` poblado sin tocar cada
+ * llamada, y el Core solo acepta volver a dominios que ya conoce.
+ */
+function deriveLogoutRedirectUris(redirectUris: string[]): string[] {
+  const out: string[] = [];
+  for (const uri of redirectUris) {
+    try {
+      const origin = `${new URL(uri).origin}/`;
+      if (!out.includes(origin)) out.push(origin);
+    } catch {
+      // URI invalida: se ignora, no puede convertirse en destino de logout.
+    }
+  }
+  return out;
 }
 
 export function findSsoClient(clientId: string): SsoClientInfo | undefined {
@@ -51,18 +72,27 @@ export function findSsoClient(clientId: string): SsoClientInfo | undefined {
  * producto. Esa última parte es la que importa: si se filtra el secreto de
  * inventario, el atacante no puede firmar un token de cotizaciones.
  */
-export function ensureSsoClient(productSlug: string, options: { name?: string; redirectUris?: string[] } = {}): SsoClientInfo {
+export function ensureSsoClient(
+  productSlug: string,
+  options: { name?: string; redirectUris?: string[]; logoutRedirectUris?: string[] } = {},
+): SsoClientInfo {
   const { db } = getCoreDb();
   const product = findProductBySlug(productSlug);
   const now = new Date().toISOString();
   const name = options.name ?? product?.name ?? productSlug;
   const redirectUris = options.redirectUris ?? (product?.app_url ? [`${product.app_url}/auth/callback`] : []);
+  const logoutRedirectUris = options.logoutRedirectUris ?? deriveLogoutRedirectUris(redirectUris);
 
   const existing = db.select().from(schema.ssoClients).where(eq(schema.ssoClients.client_id, productSlug)).get();
   if (existing) {
     const updated = db
       .update(schema.ssoClients)
-      .set({ name, redirect_uris: JSON.stringify(redirectUris), updated_at: now })
+      .set({
+        name,
+        redirect_uris: JSON.stringify(redirectUris),
+        logout_redirect_uris: JSON.stringify(logoutRedirectUris),
+        updated_at: now,
+      })
       .where(eq(schema.ssoClients.id, existing.id))
       .returning()
       .get();
@@ -77,7 +107,7 @@ export function ensureSsoClient(productSlug: string, options: { name?: string; r
       name,
       secret: deriveClientSecret(productSlug),
       redirect_uris: JSON.stringify(redirectUris),
-      logout_redirect_uris: '[]',
+      logout_redirect_uris: JSON.stringify(logoutRedirectUris),
       status: 'active',
       created_at: now,
       updated_at: now,
@@ -134,4 +164,31 @@ export function isRedirectUriAllowed(client: SsoClientInfo, redirectUri: string)
 /** Resuelve el redirect_uri por defecto del producto, si lo tiene configurado. */
 export function defaultRedirectUri(client: SsoClientInfo): string | undefined {
   return client.redirectUris[0];
+}
+
+/** Normaliza para comparar sin que un `/` final abra o cierre una puerta. */
+function normalizeUri(uri: string): string {
+  try {
+    const url = new URL(uri);
+    return `${url.origin}${url.pathname}${url.search}`.replace(/\/+$/, '');
+  } catch {
+    return uri.replace(/\/+$/, '');
+  }
+}
+
+/**
+ * ¿El Core puede volver a este destino tras cerrar la sesion de este cliente?
+ *
+ * Igual que con el login, la comparacion es por lista exacta: un
+ * `post_logout_redirect_uri` que no este registrado no se usa jamas.
+ */
+export function isLogoutRedirectUriAllowed(client: SsoClientInfo, uri: string): boolean {
+  if (!uri) return false;
+  const target = normalizeUri(uri);
+  return client.logoutRedirectUris.some((allowed) => normalizeUri(allowed) === target);
+}
+
+/** Primer destino de logout registrado para el cliente. */
+export function defaultLogoutRedirectUri(client: SsoClientInfo): string | undefined {
+  return client.logoutRedirectUris[0];
 }

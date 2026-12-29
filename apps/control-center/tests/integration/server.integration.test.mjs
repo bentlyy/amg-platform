@@ -235,3 +235,82 @@ test('UI React: endpoints JSON y shell comparten el BFF autorizado sin secretos'
   } finally { await close(server); await close(core); app._controlCenterStore?.close?.(); }
 });
 
+
+test('central manager requires online platform identity, same origin, CSRF and explicit Core confirmation',async()=>{
+ let privileged=true, writes=0;
+ const backend=createServer(async(req,res)=>{
+  let raw='';for await(const chunk of req)raw+=chunk;
+  res.setHeader('content-type','application/json');
+  if(req.url==='/api/sso/introspect'){res.end(JSON.stringify({active:true,platform_admin:privileged,user_id:'usr_fixture',organization_id:'org_fixture',organization_slug:'fixture',organization_name:'Fixture',role:'owner',email:'operator@example.test',name:'Fixture Operator',product:'control-center',session_id:'sid_fixture'}));return;}
+  if(req.url?.startsWith('/api/control-center/overview?')){res.end(JSON.stringify({...fixtureData,organizations:[{id:'org_customer',name:'Customer',kind:'customer',status:'active'}]}));return;}
+  if(req.url==='/api/control-center/management'){
+   assert.equal(req.headers.authorization,'Bearer '+token);
+   const body=JSON.parse(raw);assert.equal(body.action,'organization.status');assert.equal(body.password,'fixture-password');
+   assert.equal(body.target,'org_customer');writes++;
+   res.end(JSON.stringify({ok:true,authorized:false,operation:body.action,target:body.target}));return;
+  }
+  res.statusCode=404;res.end('{}');
+ });
+ const internalCore=await listen(backend);
+ const app=createControlCenter({NODE_ENV:'production',CORE_URL:publicCore,CORE_INTERNAL_URL:internalCore,APP_URL:appUrl,AMG_SSO_CLIENT_SECRET:secret,CONTROL_CENTER_DB_PATH:':memory:'});
+ const server=createServer(app);
+ try{
+  const base=await listen(server);const cookie='__Host-amg_cc='+token;
+  const req=(path,options={})=>fetch(base+path,{redirect:'manual',...options});
+  const page=await req('/management/organizations?action=organization.status&target=org_customer',{headers:{cookie}});
+  assert.equal(page.status,200);
+  const html=await page.text(),csrf=html.match(/name="csrf" value="([^"]+)"/)?.[1];assert(csrf);
+  assert.match(html,/Suspender/);assert.match(html,/type="password"/);
+  const body=new URLSearchParams({csrf,action:'organization.status',target:'org_customer',expected:'active',status:'suspended',reason:'operator test',password:'fixture-password',confirm:'CONFIRMAR org_customer'});
+  const headers={cookie,'content-type':'application/x-www-form-urlencoded'};
+  assert.equal((await req('/management/organizations',{method:'POST',headers:{...headers,origin:'https://untrusted.test'},body})).status,403);
+  assert.equal(writes,0);
+  const result=await req('/management/organizations',{method:'POST',headers:{...headers,origin:appUrl},body});
+  assert.equal(result.status,303);assert.match(result.headers.get('location'),/result=ok/);assert.equal(writes,1);
+  privileged=false;
+  assert.equal((await req('/management/organizations',{headers:{cookie}})).status,403);
+ }finally{await close(server);app._controlCenterStore.close();await close(backend);}
+});
+
+test('V6 advanced report stays in Control Center; edit mutation passes Core authorization then signed product adapter',async()=>{
+ let privileged=true,coreWrites=0,productWrites=0;
+ const writeKey='u'.repeat(48);
+ const backend=createServer(async(req,res)=>{
+  res.setHeader('content-type','application/json');
+  if(req.url==='/api/sso/introspect'){res.end(JSON.stringify({active:true,platform_admin:privileged,user_id:'usr_fixture',organization_id:'org_fixture',organization_slug:'fixture',organization_name:'Fixture',role:'owner',email:'operator@example.test',name:'Fixture Operator',product:'control-center',session_id:'sid_fixture'}));return;}
+  if(req.url?.startsWith('/api/control-center/overview?')){res.end(JSON.stringify(fixtureData));return;}
+  if(req.url==='/api/control-center/management'){
+   let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw);
+   assert.equal(p.action,'product.organization.update');assert.equal(p.password,'fixture-password');assert.equal(p.coreOrgId,'org_a');coreWrites++;
+   res.end(JSON.stringify({ok:true,authorized:true,operation:p.action,target:p.target,product:'vitaria',coreOrgId:p.coreOrgId,revision:p.revision,data:p.data,reason:p.reason}));return;
+  }
+  res.statusCode=404;res.end('{}');
+ });
+ const product=createServer(async(req,res)=>{
+  let raw='';for await(const chunk of req)raw+=chunk;res.setHeader('content-type','application/json');
+  const u=new URL(req.url,'http://127.0.0.1'),p=JSON.parse(raw);
+  const material=['vitaria',u.searchParams.get('ts'),u.searchParams.get('nonce'),u.searchParams.get('bodySha256'),u.pathname].join('.');
+  assert.equal(createHmac('sha256',writeKey).update(material).digest('base64url'),u.searchParams.get('sig'));
+  assert.equal(p.password,undefined);
+  if(u.pathname.endsWith('/read.report')){
+   assert.equal(p.report,'clinic-detail');assert.equal(p.tenant,'clinic-a');
+   res.end(JSON.stringify({ok:true,product:'vitaria',report:p.report,environment:'demo',installationId:'vitaria-default',blocks:[{title:'Ficha',columns:[{key:'name',label:'Nombre'}],rows:[{id:'clinic-a',name:'Clínica A',domain:'clinic-a.example.test',locale:'es',timezone:'America/Santiago',active:true,coreOrgId:'org_a',updated_at:'2026-12-01T00:00:00.000Z',deleted_at:null}]}],page:null}));return;
+  }
+  assert.equal(u.pathname,'/api/control-center/v2/actions/manage.organization');assert.equal(p.operation,'product.organization.update');assert.equal(JSON.parse(p.data).name,'Clínica B');productWrites++;
+  res.end(JSON.stringify({ok:true,target:p.target,operation:p.operation}));
+ });
+ const coreUrl=await listen(backend),productUrl=await listen(product);
+ const app=createControlCenter({NODE_ENV:'production',CORE_URL:publicCore,CORE_INTERNAL_URL:coreUrl,APP_URL:appUrl,AMG_SSO_CLIENT_SECRET:secret,CONTROL_CENTER_DB_PATH:':memory:',CC_VITARIA_URL:productUrl,CC_VITARIA_MANAGEMENT_SECRET:writeKey,CONTROL_CENTER_ENVIRONMENT:'demo'});
+ const server=createServer(app);
+ try{
+  const root=await listen(server),cookie='__Host-amg_cc='+token;
+  const headers={cookie};
+  let result=await fetch(root+'/reports/vitaria/clinic-detail?tenant=clinic-a&action=product.organization.update&target=clinic-a',{headers,redirect:'manual'});
+  assert.equal(result.status,200);const html=await result.text();assert.match(html,/Clínica A/);const csrf=html.match(/name="csrf" value="([^"]+)"/)?.[1];assert(csrf);
+  const body=new URLSearchParams({csrf,action:'product.organization.update',target:'clinic-a',tenant:'clinic-a',coreOrgId:'org_a',revision:'2026-12-01T00:00:00.000Z',name:'Clínica B',domain:'clinic-b.example.test',locale:'es',timezone:'America/Santiago',reason:'test change',password:'fixture-password',confirm:'CONFIRMAR clinic-a',returnReport:'clinic-detail'});
+  result=await fetch(root+'/management/vitaria',{method:'POST',body,headers:{cookie,origin:appUrl,'content-type':'application/x-www-form-urlencoded'},redirect:'manual'});
+  assert.equal(result.status,303);assert.match(result.headers.get('location'),/^\/reports\/vitaria\/clinic-detail\?result=ok/);assert.equal(coreWrites,1);assert.equal(productWrites,1);
+  privileged=false;
+  result=await fetch(root+'/reports/vitaria/overview',{headers,redirect:'manual'});assert.equal(result.status,403);
+ }finally{await close(server);app._controlCenterStore.close();await close(backend);await close(product);}
+});

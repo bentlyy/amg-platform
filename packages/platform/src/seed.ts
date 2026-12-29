@@ -36,6 +36,8 @@ export interface CatalogProduct {
   billingPeriod: 'monthly' | 'yearly' | 'one_time';
   appUrl: string;
   sortOrder: number;
+  /** Ruta de callback SSO cuando el producto no usa `/auth/callback`. */
+  callbackPath?: string;
   /**
    * Producto que se vende desde el Core pero NO vive en `docker-compose.yml`:
    * corre en su propio stack (otro repo, su propia base). El compose solo
@@ -168,6 +170,7 @@ export const CATALOG: CatalogProduct[] = [
     billingPeriod: 'monthly',
     appUrl: 'https://vitaria.amgdeveloper.cl',
     sortOrder: 110,
+    callbackPath: '/api/auth/callback',
     external: true,
   },
 ];
@@ -206,8 +209,10 @@ export const RETIRED_SLUGS: Array<{ slug: string; becomes: string | null; note: 
  * cambian juntos cuando se prende o apaga el modo demo.
  */
 function resolveAppUrl(item: CatalogProduct): string {
-  if (!platformConfig.demoMode) return item.appUrl;
-  return platformConfig.demoAppUrlTemplate.replace('{slug}', item.slug);
+  if (item.slug === 'vitaria' && process.env.VITARIA_URL) {
+    return process.env.VITARIA_URL.replace(/\/+$/, '');
+  }
+  return platformConfig.localApps[item.slug] || item.appUrl;
 }
 
 /** Los slugs activos. Si esto cambia, el compose también. */
@@ -250,7 +255,9 @@ export function seedCatalog(): Product[] {
       status: 'active',
     });
     seeded.push(product);
-    ensureSsoClient(item.slug, { name: item.name });
+    const appUrl = resolveAppUrl(item);
+    const callbackPath = item.callbackPath ?? '/auth/callback';
+    ensureSsoClient(item.slug, { name: item.name, redirectUris: [`${appUrl}${callbackPath}`] });
   }
   for (const gone of RETIRED_SLUGS) {
     // `upsertProduct` crearía la fila si no existiera; acá sólo se marca.
